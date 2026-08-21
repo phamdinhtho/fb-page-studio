@@ -35,3 +35,6 @@ core/node_modules/
 
 # file tạm của ghi-file-an-toàn (tmp rồi rename)
 *.tmp-*
+
+# sổ cảnh báo tính tiền của dây chuyền agent — trạng thái của máy này
+core/canh-bao-tinh-tien.log

@@ -30,9 +30,39 @@ chat AI/
 └── .mcp.json
 ```
 
+## Dây chuyền agent sáng tạo nội dung
+
+Ngoài đường "chủ page tự quay rồi thả file vào", có thêm đường **máy tự làm nội dung**:
+tab **Sáng tạo** trong dashboard giao việc cho một dây chuyền 7 agent.
+
+```
+Ý TƯỞNG -> BIÊN KỊCH -> HOẠ SĨ -> DỰNG PHIM -> COPYWRITER -> KIỂM DUYỆT -> BÀN GIAO
+ Claude     Claude       fal      fal+ffmpeg     Claude        Claude       cục bộ
+                                                                  │
+                    └──────── vòng sửa, tối đa 2 ─────────────────┘
+```
+
+Kết quả đổ vào `assets/inbox/` với **khai nguồn "sinh bằng AI"** (ghi rõ model), rồi
+đi tiếp đúng quy trình 8 bước như mọi file khác. **Không agent nào tự đăng** — bàn giao
+xong là dừng, khách bấm *Tự đăng* rồi *Đã đăng → ghi sổ*.
+
+| File | Việc |
+|---|---|
+| `core/lib/sangtao.mjs` | lớp năng lực: gọi Claude · sinh ảnh · sinh video · ffmpeg ghép |
+| `core/lib/agents.mjs` | định nghĩa 7 agent + bộ chạy có trạng thái, chạy lại từng mắt xích |
+| `core/bin/sangtao.mjs` | bộ chạy dòng lệnh, cho cron / launchd / GitHub Actions |
+| tab **Sáng tạo** | dây chuyền sống + preview kết quả từng giai đoạn (keyframe, clip, caption, điểm kiểm duyệt) |
+| tab **Nhân sự** | 7 agent như 7 người — sửa được vai từng agent, lưu ở `khong-gian/<page>/11-vai-agent.md` |
+| `core/launchd/*.plist.example` | lịch mỗi ngày 6:00 trên máy Mac |
+| `.github/workflows/agent-sangtao.yml` | lịch mỗi ngày, **máy tắt vẫn chạy** |
+
+Chi tiết từng agent, vòng sửa, hồ sơ và chi phí: `khong-gian/hoat-hinh/QUY-TRINH.md`.
+Key cần điền: `ANTHROPIC_API_KEY` + `FAL_KEY` trong `core/.env` (xem `core/env.example`).
+
 ## Chạy
 ```bash
 bash core/dashboard/start.sh          # http://127.0.0.1:8787
+node core/bin/sangtao.mjs gia          # bảng giá + trạng thái dây chuyền agent
 node core/test-lint.mjs               # kiểm bộ luật sau khi sửa 00-RULES.md
 ```
 

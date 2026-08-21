@@ -1,0 +1,456 @@
+{
+  "id": "2026-08-21-1720",
+  "loai": "post",
+  "chu_de": "khách để quên một tờ vé số cũ trong túi áo",
+  "so_shot": 3,
+  "giay_moi_shot": 5,
+  "tao_luc": "2026-08-21T10:20:47.765Z",
+  "cap_nhat": "2026-08-21T10:29:44.047Z",
+  "vong": 2,
+  "lan_dung_phim": 0,
+  "chi_phi": 0.391,
+  "uoc_gia": {
+    "loai": "post",
+    "so_shot": 3,
+    "giay_moi_shot": 5,
+    "kenh": "agent-sdk",
+    "tong_giay": 0,
+    "chi_tiet": {
+      "agent": 0,
+      "anh": 0.009,
+      "video": 0
+    },
+    "agent_chi_tiet": [
+      {
+        "ma": "y_tuong",
+        "model": "claude-fable-5[1m]",
+        "he_so": 2,
+        "dung_cache": true,
+        "usd": 0.26
+      },
+      {
+        "ma": "bien_kich",
+        "model": "claude-opus-5",
+        "he_so": 1,
+        "dung_cache": true,
+        "usd": 0.13
+      },
+      {
+        "ma": "copywriter",
+        "model": "claude-opus-5",
+        "he_so": 1,
+        "dung_cache": false,
+        "usd": 0.013
+      },
+      {
+        "ma": "kiem_duyet",
+        "model": "claude-fable-5[1m]",
+        "he_so": 2,
+        "dung_cache": false,
+        "usd": 0.026
+      }
+    ],
+    "so_model": 2,
+    "agent_tru_vao_goi": 0.429,
+    "tong_usd": 0.009,
+    "thang_usd": 0.27,
+    "vuot_tran": false,
+    "tran_ngay": 2
+  },
+  "buoc": {
+    "y_tuong": {
+      "trang_thai": "xong",
+      "bat_dau": "2026-08-21T10:20:47.766Z",
+      "luc": "2026-08-21T10:21:46.351Z",
+      "giay": 58.6,
+      "chi_phi": 0.26,
+      "chi_phi_that": 0.15808999999999995,
+      "kenh": "agent-sdk",
+      "model": "claude-fable-5[1m]",
+      "tin_hieu_tinh_tien": null
+    },
+    "bien_kich": {
+      "trang_thai": "xong",
+      "bat_dau": "2026-08-21T10:21:46.352Z",
+      "luc": "2026-08-21T10:22:12.773Z",
+      "giay": 26.4,
+      "chi_phi": 0.013,
+      "chi_phi_that": 0.0533305,
+      "kenh": "agent-sdk",
+      "model": "claude-opus-5",
+      "tin_hieu_tinh_tien": null
+    },
+    "hoa_si": {
+      "trang_thai": "xong",
+      "bat_dau": "2026-08-21T10:27:46.753Z",
+      "luc": "2026-08-21T10:28:03.639Z",
+      "giay": 16.9,
+      "chi_phi": 0.009000000000000001,
+      "chi_phi_that": null,
+      "kenh": null,
+      "model": null,
+      "tin_hieu_tinh_tien": null
+    },
+    "dung_phim": {
+      "trang_thai": "bo_qua"
+    },
+    "copywriter": {
+      "trang_thai": "xong",
+      "bat_dau": "2026-08-21T10:22:26.060Z",
+      "luc": "2026-08-21T10:23:36.918Z",
+      "giay": 70.9,
+      "chi_phi": 0.013,
+      "chi_phi_that": null,
+      "kenh": null,
+      "model": null,
+      "tin_hieu_tinh_tien": null
+    },
+    "kiem_duyet": {
+      "trang_thai": "xong",
+      "bat_dau": "2026-08-21T10:28:03.640Z",
+      "luc": "2026-08-21T10:29:43.653Z",
+      "giay": 100,
+      "chi_phi": 0.026,
+      "chi_phi_that": 0.370911,
+      "kenh": "agent-sdk",
+      "model": "claude-fable-5[1m]",
+      "tin_hieu_tinh_tien": null
+    },
+    "ban_giao": {
+      "trang_thai": "xong",
+      "bat_dau": "2026-08-21T10:29:43.654Z",
+      "luc": "2026-08-21T10:29:44.047Z",
+      "giay": 0.4,
+      "chi_phi": 0,
+      "chi_phi_that": null,
+      "kenh": null,
+      "model": null,
+      "tin_hieu_tinh_tien": null
+    }
+  },
+  "dl": {
+    "y_tuong": {
+      "y_tuong": [
+        {
+          "tieu_de": "Tờ vé số đi qua một lượt giặt",
+          "mo_ta": "Cô Hạnh dốc túi áo sau khi máy đã chạy xong: tờ vé số ướt nhũn, mực nhòe, chỉ còn đọc được hai số cuối. Không ai — kể cả khán giả — sẽ biết nó trúng hay trượt, và chính cái tiệm là thứ đã xóa câu trả lời. Người xem dừng lại vì cảm giác tiếc hộ: 'lỡ trúng thì sao'. Ảnh: bàn tay cô Hạnh hong tờ vé nhòe dưới đèn bàn vàng ở quầy.",
+          "tru": "Trụ 1 — Khách để lại gì"
+        },
+        {
+          "tieu_de": "Vé chưa xổ — kẹp vào phiếu giặt chờ trả",
+          "mo_ta": "Vé số ngày mai mới xổ, còn nguyên hy vọng. Cô Hạnh không giữ, không dò — kẹp tờ vé vào phiếu giặt của khách, treo lên giá đồ đã ủi. Người xem dừng lại vì câu hỏi lơ lửng: khách có quay lại trước giờ xổ không. Ảnh: tờ vé kẹp ghim vào phiếu giấy, treo giữa hàng áo ủi phẳng.",
+          "tru": "Trụ 1 — Khách để lại gì"
+        },
+        {
+          "tieu_de": "Vé số xổ từ ba tháng trước, gấp tư rất kỹ",
+          "mo_ta": "Ngày trên vé đã cũ ba tháng, nhưng nó được gấp tư cẩn thận như một thứ người ta cố ý giữ, không phải quên. Cô Hạnh để lên quầy, không suy diễn — có thể là kỷ niệm, có thể là lần trượt cuối cùng trước khi bỏ chơi. Người xem dừng lại vì nếp gấp kể nhiều hơn con số. Ảnh: tờ vé gấp tư nằm cạnh kính đọc treo dây trên quầy.",
+          "tru": "Trụ 1 — Khách để lại gì"
+        },
+        {
+          "tieu_de": "Đêm không khách, tờ vé vẫn nằm trong hộp đồ bỏ quên",
+          "mo_ta": "Không ai vào từ 10 giờ. Cô Hạnh lau quầy, mở cái hộp đồ khách bỏ quên — trong đó có tờ vé số ai để lại từ tuần trước, chưa ai quay lại nhận. Người xem dừng lại vì sự chờ đợi lặng lẽ: món đồ chờ chủ, tiệm chờ khách. Ảnh: hộp giấy mở nắp dưới ánh đèn máy giặt cửa tròn đang quay.",
+          "tru": "Trụ 2 — Đêm không có khách"
+        },
+        {
+          "tieu_de": "Một câu: tờ vé số dưới tấm kính quầy",
+          "mo_ta": "Ảnh cận tấm kính mặt quầy, dưới kính là tờ vé số cũ được ép phẳng cùng vài đồng tiền lẻ khách để lại. Caption đúng một câu kiểu T5: 'Tờ vé đó nằm dưới kính từ hồi mình chưa thay cái đèn này.' Người xem dừng lại vì hình đã kể hết, chữ chỉ đóng dấu thời gian.",
+          "tru": "Trụ 1 — Khách để lại gì (mẫu T5 một câu)"
+        }
+      ],
+      "chon": 0,
+      "vi_sao": "Page chưa có bài nào, nên bài đầu phải làm hai việc: mở trụ 1 (trụ chính, đang 0/3) và cắm cờ luật chơi của cả page — 'cô Hạnh không mở, không dò, khán giả tự đoán'. Ý 'tờ vé đi qua một lượt giặt' làm được cả hai, lại có chi tiết chỉ bài này mới có (E33a): con số bị chính máy giặt xóa nhòe, chỉ còn hai số cuối — câu hỏi 'trúng hay trượt' vĩnh viễn không có đáp án, đúng tinh thần 'chuyện không được kể hết'. Nó cũng gắn chặt với bản chất tiệm giặt hơn mọi ý còn lại: món đồ không chỉ bị bỏ quên, nó bị nghề của cô Hạnh biến đổi. Ý 2 và 3 để dành cho hai bài trụ 1 còn lại trong tuần; ý 4 giữ cho ngày trụ 2; ý 5 (T5) là mẫu mạnh nhất, không nên đốt ngay bài đầu.",
+      "_usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 13065,
+        "output_tokens": 2877,
+        "output_tokens_details": {
+          "thinking_tokens": 959
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "not_available",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 2877,
+            "cache_read_input_tokens": 13065,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard"
+      },
+      "_chi_phi_usd": 0.15808999999999995,
+      "_tin_hieu": [],
+      "_kenh": "agent-sdk",
+      "_model": "claude-fable-5[1m]",
+      "_model_usage": {
+        "claude-haiku-4-5-20251001": {
+          "inputTokens": 1020,
+          "outputTokens": 27,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.001155,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "canonicalModel": "claude-haiku-4-5",
+          "provider": "firstParty"
+        },
+        "claude-fable-5": {
+          "inputTokens": 2,
+          "outputTokens": 2877,
+          "cacheReadInputTokens": 13065,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.15693499999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "canonicalModel": "claude-fable-5",
+          "provider": "firstParty"
+        }
+      },
+      "da_chon": {
+        "tieu_de": "Tờ vé số đi qua một lượt giặt",
+        "mo_ta": "Cô Hạnh dốc túi áo sau khi máy đã chạy xong: tờ vé số ướt nhũn, mực nhòe, chỉ còn đọc được hai số cuối. Không ai — kể cả khán giả — sẽ biết nó trúng hay trượt, và chính cái tiệm là thứ đã xóa câu trả lời. Người xem dừng lại vì cảm giác tiếc hộ: 'lỡ trúng thì sao'. Ảnh: bàn tay cô Hạnh hong tờ vé nhòe dưới đèn bàn vàng ở quầy.",
+        "tru": "Trụ 1 — Khách để lại gì"
+      }
+    },
+    "bien_kich": {
+      "canh": [
+        {
+          "thu_tu": 1,
+          "anh_prompt": "Low angle close-up on the round glass door of a washing machine that has just finished its cycle, door swung open, damp folded clothes slumped inside, a few water drops still crawling down the glass rim. In the blurred background, Cô Hạnh — a 45-year-old laundry shop owner with hair tied low at the nape with loose strands falling in front of her ears, pale blue shirt with sleeves rolled to the elbows, reading glasses hanging on a cord at her neck — is bending down toward the machine. Rainy alley night visible far behind through a glass door. No text, no lettering anywhere in frame. 2D anime style, soft cel shading, warm amber interior light against cool blue night outside, clean lineart, subtle film grain, 9:16 vertical composition",
+          "chuyen_dong": "Slow push-in toward the open drum; one water drop slides down the glass; her blurred figure leans in from the side."
+        },
+        {
+          "thu_tu": 2,
+          "anh_prompt": "Top-down overhead shot of a worn wooden counter. Cô Hạnh's two hands hold a damp grey shirt upside down and shake out the chest pocket; a soaked lottery ticket, limp and half-transparent with water, falls into her open left palm. Its printed ink has bled into soft blue-grey smears with no legible characters at all. A stainless steel basin of wet laundry sits at the edge of frame, a yellow desk lamp casting a warm pool of light from the upper corner. No text, no lettering anywhere in frame. 2D anime style, soft cel shading, warm amber interior light against cool blue night outside, clean lineart, subtle film grain, 9:16 vertical composition",
+          "chuyen_dong": "Hands shake the shirt twice; the soaked ticket flutters down into her palm; camera drifts down a few centimeters and holds."
+        },
+        {
+          "thu_tu": 3,
+          "anh_prompt": "Tight side-profile shot at counter height. Cô Hạnh's fingers hold the soaked lottery ticket flat, pinched at two corners, hovering just above the hot glass of the yellow desk lamp to dry it; steam threads rise off the wet paper, the light shining through it so the bled ink shows only as soft dark clouds with no readable characters. Her face is partly out of frame at the top, only chin and the cord of her reading glasses visible. Cool blue rain-streaked window and dark alley far behind, out of focus. No text, no lettering anywhere in frame. 2D anime style, soft cel shading, warm amber interior light against cool blue night outside, clean lineart, subtle film grain, 9:16 vertical composition",
+          "chuyen_dong": "Her fingers turn the ticket slowly over the lamp; thin steam curls upward; camera holds still, lamp light flickers once."
+        }
+      ],
+      "tieu_de": "ve-so-qua-mot-luot-giat",
+      "_usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 939,
+        "cache_read_input_tokens": 12405,
+        "output_tokens": 1452,
+        "output_tokens_details": {
+          "thinking_tokens": 411
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 939,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "not_available",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1452,
+            "cache_read_input_tokens": 12405,
+            "cache_creation_input_tokens": 939,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 939
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard"
+      },
+      "_chi_phi_usd": 0.0533305,
+      "_tin_hieu": [],
+      "_kenh": "agent-sdk",
+      "_model": "claude-opus-5",
+      "_model_usage": {
+        "claude-haiku-4-5-20251001": {
+          "inputTokens": 1293,
+          "outputTokens": 27,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.001428,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "canonicalModel": "claude-haiku-4-5",
+          "provider": "firstParty"
+        },
+        "claude-opus-5": {
+          "inputTokens": 2,
+          "outputTokens": 1452,
+          "cacheReadInputTokens": 12405,
+          "cacheCreationInputTokens": 939,
+          "webSearchRequests": 0,
+          "costUSD": 0.051902500000000004,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "canonicalModel": "claude-opus-5",
+          "provider": "firstParty"
+        }
+      }
+    },
+    "hoa_si": {
+      "keyframe": [
+        {
+          "thu_tu": 1,
+          "file": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/posts/drafts/anime/2026-08-21-1720/keyframe-1.jpg",
+          "url": null
+        },
+        {
+          "thu_tu": 2,
+          "file": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/posts/drafts/anime/2026-08-21-1720/keyframe-2.jpg",
+          "url": null
+        },
+        {
+          "thu_tu": 3,
+          "file": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/posts/drafts/anime/2026-08-21-1720/keyframe-3.jpg",
+          "url": null
+        }
+      ],
+      "dung_sheet": 0,
+      "nha": "cloudflare"
+    },
+    "copywriter": {
+      "caption": "Máy số 2 xong lượt lúc gần một giờ. Mở cửa ra, đồ còn ướt nặng, hơi ẩm táp lên mặt kính.\n\nCái áo xám dốc xuống, túi ngực rơi ra một tờ vé số. Đi qua một lượt giặt nên mềm oặt, mực nhoè thành mấy vệt xanh, không còn đọc ra số nào.\n\nMình kẹp hai góc, hong lên bóng đèn bàn cho khô. Hơi nước bay lên mỏng như sương.\n\nKhô rồi thì vẫn vậy, chẳng đọc được gì. Để lên quầy, lấy cái ly chặn lên cho khỏi bay.\n\nhoạt hình AI 🎨",
+      "lint": [],
+      "sua_lan": 0
+    },
+    "kiem_duyet": {
+      "dat": false,
+      "diem": 4,
+      "nhan_xet": "Kịch bản nguyên bản (vé số qua lượt giặt + hong lên đèn + ly chặn là chi tiết riêng, E33 đạt), caption sạch giọng AI và có nhãn A1. Nhưng hình hỏng toàn diện: cô Hạnh đeo kính lên mắt trái sheet, bối cảnh KF1 thành phố mall thay vì tiệm trong hẻm, vé số trong hình đầy số đọc được trong khi caption nói mực nhoè không đọc ra số nào, và cả 3 khung đều dính chữ méo — page cấm chữ trong hình. Sinh lại cả 3 keyframe, giữ nguyên kịch bản và caption.",
+      "van_de": [
+        {
+          "buoc": "hoa_si",
+          "mo_ta": "KF1: cô Hạnh đeo kính đỏ lên mắt — sheet quy định kính đọc treo dây ở cổ, không bao giờ đeo lên (1 trong 3 đặc điểm nhận diện, luật B10); thêm bông tai không có trong sheet. Sinh lại truyền đúng character sheet."
+        },
+        {
+          "buoc": "hoa_si",
+          "mo_ta": "KF1: bối cảnh sau cửa máy là phố thương mại sáng với biển hiệu lớn, không phải 1 trong 4 góc cố định của tiệm giặt trong hẻm. Sinh lại với bối cảnh dàn máy giặt trong tiệm, ngoài kính là hẻm đêm."
+        },
+        {
+          "buoc": "hoa_si",
+          "mo_ta": "Chữ trong hình ở cả 3 khung (biển hiệu 'MŨ GÜ'/'mAll' ở KF1, 'ĆTEL'/'HERBY HONED' trên vé KF2) — page cấm chữ trong hình vì model viết chữ méo. Vé số phải nhoè thành vệt xanh không đọc được, đúng như caption."
+        },
+        {
+          "buoc": "hoa_si",
+          "mo_ta": "Hình lệch caption: KF2 vé đầy số đọc rõ + có tô kim loại đựng giấy vò không tồn tại trong caption; KF3 vé trắng phẳng có mã vạch như cuống vé máy bay thay vì vé số ướt mềm oặt, cầm cả bàn tay thay vì kẹp hai góc, khói đặc như khói thuốc thay vì hơi nước mỏng như sương. Sinh lại bám đúng từng câu caption."
+        }
+      ],
+      "_usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 2769,
+        "cache_read_input_tokens": 29292,
+        "output_tokens": 5684,
+        "output_tokens_details": {
+          "thinking_tokens": 2995
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 2769,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "not_available",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 5366,
+            "cache_read_input_tokens": 14646,
+            "cache_creation_input_tokens": 2769,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 2769
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard"
+      },
+      "_chi_phi_usd": 0.370911,
+      "_tin_hieu": [],
+      "_kenh": "agent-sdk",
+      "_model": "claude-fable-5[1m]",
+      "_model_usage": {
+        "claude-haiku-4-5-20251001": {
+          "inputTokens": 1904,
+          "outputTokens": 19,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.001999,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "canonicalModel": "claude-haiku-4-5",
+          "provider": "firstParty"
+        },
+        "claude-fable-5": {
+          "inputTokens": 4,
+          "outputTokens": 5684,
+          "cacheReadInputTokens": 29292,
+          "cacheCreationInputTokens": 2769,
+          "webSearchRequests": 0,
+          "costUSD": 0.36891199999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "canonicalModel": "claude-fable-5",
+          "provider": "firstParty"
+        }
+      }
+    },
+    "ban_giao": {
+      "file": [
+        {
+          "ten": "2026-08-21_1729_ve-so-qua-mot-luot-giat.jpg",
+          "duong_dan": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/assets/inbox/2026-08-21_1729_ve-so-qua-mot-luot-giat.jpg",
+          "MB": 0.06
+        },
+        {
+          "ten": "2026-08-21_1729_ve-so-qua-mot-luot-giat-2.jpg",
+          "duong_dan": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/assets/inbox/2026-08-21_1729_ve-so-qua-mot-luot-giat-2.jpg",
+          "MB": 0.07
+        },
+        {
+          "ten": "2026-08-21_1729_ve-so-qua-mot-luot-giat-3.jpg",
+          "duong_dan": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/assets/inbox/2026-08-21_1729_ve-so-qua-mot-luot-giat-3.jpg",
+          "MB": 0.05
+        }
+      ],
+      "phieu": "/Users/mac/Desktop/chat AI/khong-gian/hoat-hinh/posts/drafts/anime/2026-08-21-1720/phieu.md",
+      "khach_lam_gi": [
+        "Mở tab Quy trình — file đã nằm sẵn trong inbox",
+        "Xem hết video/ảnh, đối chiếu với .notes.md (luật D23)",
+        "Bấm Copy caption + Mở file, đăng trên app Facebook, GẮN NHẠC, BẬT NHÃN AI",
+        "Quay lại bấm \"Đã tự đăng → ghi lại\", dán link — hệ thống tự ghi sổ"
+      ]
+    }
+  },
+  "sua": {
+    "hoa_si": "Vé số trong hình còn nguyên vẹn, số đọc rõ (keyframe 2, 3) trong khi caption nói mực nhoè không đọc ra số nào. Vẽ lại: tờ vé mềm oặt, nhăn, mực loang thành vệt xanh, KHÔNG có chữ/số đọc được — cũng để tránh lỗi chữ méo (FAUTH THIT, LATZEY, LOTTERY MAFTE) vì page cấm chữ trong hình.\nNhân vật trôi so với sheet: cô Hạnh đeo kính lên mặt ở keyframe 1 và 3 — sheet quy định kính đọc treo dây ở cổ, không bao giờ đeo lên. Áo phải xanh nhạt tay xắn tới khuỷu (keyframe 1 trắng, keyframe 2 ống tay đen, keyframe 3 da tay đỏ sậm khác hẳn). Phải tạo character sheet trong assets/bank/nhan-vat/ rồi truyền vào mọi shot theo B10 — sổ nhân vật hiện đang trống.\nLỗi giải phẫu: bàn tay trái ở keyframe 2 to dị dạng, ngón dài bất thường; ngón cái cầm vé ở keyframe 3 sai khớp. Sinh lại và duyệt bằng mắt trước khi nộp (D23).\nKeyframe 2 & 3: tờ vé số phẳng phiu, số in rõ (22|25, 201, 217…) + chữ méo (LAWIRY, CHET YOU CKIT LOTERY) — ngược hẳn caption 'mực nhoè, không còn đọc ra số nào' và vi phạm luật 'không chữ trong hình'. Sinh lại: vé mềm oặt, quăn góc, chỉ còn vệt mực xanh loang, tuyệt đối không có ký tự/số đọc được.\nKeyframe 1: nhân vật sai character sheet (B10) — đeo kính lên mặt trong khi sheet chốt kính chỉ treo dây ở cổ, áo trắng thay vì sơ mi xanh nhạt, tay áo không xắn tới khuỷu, tóc búi cao thay vì túm thấp. Truyền lại ảnh sheet vào prompt, không tả bằng chữ.\nKeyframe 2: vật chặn là tô/đĩa nước xanh trong khi caption nói 'cái ly' — đổi thành ly thuỷ tinh úp/chặn lên vé. Keyframe 3: xoá vật thể vàng dị dạng hai chấm đen ở góc dưới trái."
+  }
+}

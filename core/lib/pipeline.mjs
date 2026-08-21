@@ -123,12 +123,16 @@ export function analyze(absPath) {
   // Nên bước này KHÔNG chặn nữa — chỉ ghi nhận, và chỉ chặn khi chính chủ page
   // đánh dấu file là lấy từ nơi khác mà chưa xác nhận lại.
   const canXN = chuaDuoc && !daXacNhan;
+  const laAI = /🤖 SINH BẰNG AI/.test(txt);
+  const aiModel = txt.match(/SINH BẰNG AI — model:\s*(.+)/)?.[1]?.trim() || "?";
   const dauVet = wf ? `metadata macOS: ${wf.slice(0, 80)}` : dangNgoTen ? "tên file gốc đi qua công cụ tải web" : null;
   buoc.push(step("nguon_goc", "Ghi nhận nguồn gốc",
-    canXN ? "can_xac_nhan" : "ok",
+    canXN ? "can_xac_nhan" : laAI ? "canh_bao" : "ok",
     canXN ? "Chủ page đã đánh dấu file này là lấy từ nơi khác"
+          : laAI ? `Sinh bằng AI — ${aiModel}`
           : "Nội dung của chủ page (khai báo thường trực A2)",
     canXN ? "Bấm xác nhận sở hữu nếu vẫn muốn đăng (luật A2, H50)"
+          : laAI ? "Luật A1: bật nhãn AI của Facebook VÀ caption phải có dấu hiệu AI trước khi đăng"
           : dauVet ? `Dấu vết đã lưu vào file .txt — ${dauVet}. Không chặn đăng.` : null));
 
   // 4. NGƯỜI TRONG KHUNG (luật 53)
@@ -267,7 +271,7 @@ const TANG = {
 const khongDauSlug = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
-export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, trong_khung }) {
+export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, trong_khung, ai_model }) {
   if (!DUOI_CHO_PHEP.test(ten_goc)) throw new Error(`Đuôi file không cho phép: ${path.extname(ten_goc)}`);
   const MB = +(bytes.length / 1048576).toFixed(2);
   if (MB > TOI_DA_MB) throw new Error(`File ${MB}MB, vượt giới hạn ${TOI_DA_MB}MB`);
@@ -288,7 +292,7 @@ export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, t
   try { fs.utimesSync(dest, d, d); } catch {}
 
   const dangNgo = TEN_DANG_NGO.test(ten_goc);
-  const tuQuay = nguon !== "noi_khac"; // mặc định: nội dung của chủ page (khai báo thường trực)
+  const laAI = nguon === "ai";   // video do chính chủ page sinh bằng AI (luật A1 page hoạt hình)
   const dong = [
     "--- GHI CHÚ FILE ---",
     `Tên gốc      : ${ten_goc}`,
@@ -297,13 +301,18 @@ export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, t
     `Dung lượng   : ${MB} MB`,
     "",
     "NGUỒN GỐC",
-    "  Theo khai báo thường trực của chủ page (19/08/2026): mọi file upload lên đây",
-    "  đều là nội dung do chính chủ page tạo. Xem ghi chú A2 trong 00-RULES.md.",
-    dangNgo ? `  (ghi nhận) Tên file gốc có dấu hiệu đi qua công cụ tải web: "${ten_goc}"` : null,
+    laAI ? `  🤖 SINH BẰNG AI — model: ${ai_model || "(chưa ghi)"}` : null,
+    laAI ? "  Do chính chủ page sinh, không lấy của ai. Nhưng luật A1 buộc gắn nhãn:" : null,
+    laAI ? "  bật nhãn AI của Facebook + caption phải có dấu hiệu AI người đọc thấy được." : null,
+    laAI ? null : "  Theo khai báo thường trực của chủ page (19/08/2026): mọi file upload lên đây",
+    laAI ? null : "  đều là nội dung do chính chủ page tạo. Xem ghi chú A2 trong 00-RULES.md.",
+    dangNgo && !laAI ? `  (ghi nhận) Tên file gốc có dấu hiệu đi qua công cụ tải web: "${ten_goc}"` : null,
     nguon === "noi_khac" ? "  (ghi nhận) Chủ page đánh dấu file này là lấy từ nơi khác." : null,
     "",
     nguon === "noi_khac"
       ? "TRẠNG THÁI: ⛔ CHƯA ĐƯỢC ĐĂNG\n  Chủ page đã đánh dấu là lấy từ nơi khác -> bấm xác nhận trong tab Quy trình nếu vẫn muốn đăng."
+      : laAI
+      ? "TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG (kèm nhãn AI)\n  Nội dung chủ page tự sinh. Không vi phạm A2, H50. Nhớ luật A1."
       : "TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  Nội dung của chủ page (khai báo thường trực). Không vi phạm A2, H50.",
     "",
     "NGƯỜI TRONG KHUNG (luật 53)",
@@ -314,7 +323,7 @@ export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, t
   ghiFile(sidecarTxt(dest), dong);
 
   return { da_luu: true, ten, duong_dan: dest, MB, thu_muc: dich === "bank" ? "bank" : "inbox",
-    can_xac_nhan: nguon === "noi_khac", tang_53: trong_khung || null };
+    can_xac_nhan: nguon === "noi_khac", tang_53: trong_khung || null, sinh_bang_ai: laAI ? (ai_model || true) : false };
 }
 
 // ---- Cắt frame để Claude xem được nội dung video ----

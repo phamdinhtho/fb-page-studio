@@ -250,6 +250,69 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 .fbcard .av{width:36px;height:36px;border-radius:99px;background:var(--accent);color:#fff;
   display:grid;place-items:center;font-weight:700;font-size:14px}
 </style>
+<style>
+.stcard{text-align:left;padding:12px 14px;border-radius:10px;cursor:pointer}
+.stcard.on{outline:2px solid var(--acc,#4c8dff);outline-offset:-2px}
+.stg{display:grid;grid-template-columns:26px 1fr;gap:0 12px}
+.stg-rail{display:flex;flex-direction:column;align-items:center}
+.stg-dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto;margin-top:4px}
+.stg-line{width:2px;flex:1;background:#30363d;min-height:14px}
+.stg-body{padding-bottom:18px;min-width:0}
+.stg-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:104px;height:185px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#0d1117}
+.thumbs video{width:104px;height:185px;object-fit:cover;border-radius:8px;background:#000}
+.vghep video{width:220px;max-width:100%;border-radius:10px;background:#000}
+.fbprev{border:1px solid #30363d;border-radius:10px;padding:10px 12px;max-width:420px;margin-top:8px}
+.fbprev .fbtop{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.fbprev .fbav{width:32px;height:32px;border-radius:50%;background:#30363d}
+.diem{font-size:17px;font-weight:700;padding:1px 9px;border-radius:7px}
+/* thanh giao việc: mọi thứ trên MỘT hàng, xuống dòng khi hẹp */
+.stbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px}
+.stbar input[type=text],.stbar input:not([type]){flex:1;min-width:180px;margin:0}
+.stbar input[type=number]{width:52px;margin:0;text-align:center}
+.stbar label{display:inline-flex;align-items:center;gap:5px;margin:0;color:var(--dim)}
+.stbar .sep{width:1px;height:22px;background:var(--line)}
+/* nút chọn Post/Reel dạng gạt */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:none;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer;
+  color:var(--dim);display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--accentsoft);color:var(--accent);font-weight:640}
+.seg button svg.ico{width:16px;height:16px}
+/* hồ sơ dạng chip một dòng cuộn ngang */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);
+  border-radius:999px;cursor:pointer;font-size:12.5px;white-space:nowrap;background:none;color:var(--ink)}
+.chip.on{border-color:var(--accent);color:var(--accent)}
+.chip .d{width:7px;height:7px;border-radius:50%}
+/* stepper gọn */
+.stg{display:grid;grid-template-columns:22px 1fr;gap:0 10px}
+.stg-rail{display:flex;flex-direction:column;align-items:center}
+.stg-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;margin-top:5px}
+.stg-line{width:2px;flex:1;background:var(--line);min-height:10px}
+.stg-body{padding-bottom:14px;min-width:0}
+.stg-head{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.stg-head svg.ico{width:15px;height:15px;color:var(--dim)}
+.stg-head .num{color:var(--dim);font-size:11.5px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs img{width:88px;height:156px;object-fit:cover;border-radius:7px;cursor:zoom-in;background:#0d1117}
+.thumbs video{width:88px;height:156px;object-fit:cover;border-radius:7px;background:#000}
+.vghep video{width:190px;max-width:100%;max-height:300px;border-radius:9px;background:#000}
+.fbprev{border:1px solid var(--line);border-radius:9px;padding:9px 11px;max-width:390px;margin-top:6px}
+.fbprev .fbtop{display:flex;gap:8px;align-items:center;margin-bottom:5px}
+.fbprev .fbav{width:28px;height:28px;border-radius:50%;background:var(--line)}
+.i{cursor:help;color:var(--dim);font-size:12px;border:1px solid var(--line);border-radius:50%;
+  width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+#ttBanner:empty{display:none}
+.ttbar{padding:10px 16px;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  border-bottom:1px solid var(--line)}
+.ttbar.do{background:#3d1d1d;color:#ffb4ab}
+.ttbar.vang{background:#3a2f12;color:#f0c674}
+.ttbar b{font-weight:700}
+.ttbar .x{margin-left:auto;background:none;border:0;color:inherit;cursor:pointer;font-size:16px;opacity:.7}
+.lb{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:99}
+.lb.on{display:flex}.lb img{max-width:92vw;max-height:92vh;border-radius:10px}
+</style>
 </head>
 <body>
 
@@ -294,6 +357,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
     </div>
   </div>
   <div class="grow"></div>
+  <button class="mode" id="ttChip" title="Claude đang trừ vào đâu" style="display:none"
+    onclick="document.querySelector('nav button[data-t=state]').click()"></button>
   <button class="mode" id="modeBtn" title="Bấm để đổi chế độ">
     <svg class="ico" id="modeIco"><use href="#i-shield"/></svg><span id="modeTxt">…</span>
   </button>
@@ -302,11 +367,14 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 
 <!-- bộ icon: khai báo 1 lần, gọi lại bằng <use href="#i-..."> -->
 
+<div id="ttBanner"></div>
 <div class="shell">
 
 <nav>
   <div class="navgroup">Đăng bài</div>
-  <button class="on" data-t="flow"><svg class="ico"><use href="#i-flow"/></svg>Quy trình</button>
+  <button data-t="flow"><svg class="ico"><use href="#i-flow"/></svg>Quy trình</button>
+  <button class="on" data-t="sangtao"><svg class="ico"><use href="#i-bolt"/></svg>Sáng tạo</button>
+  <button data-t="nhansu"><svg class="ico"><use href="#i-shield"/></svg>Nhân sự</button>
   <button data-t="soan"><svg class="ico"><use href="#i-pencil"/></svg>Soạn tay</button>
   <button data-t="compose"><svg class="ico"><use href="#i-bolt"/></svg>Đăng nhanh</button>
 
@@ -327,7 +395,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 
 <main>
 
-<section class="on" id="s-flow">
+<section id="s-flow">
   <div class="card" style="margin-bottom:14px">
     <h3>Quy trình chuẩn</h3>
     <div class="flowsteps">
@@ -479,9 +547,62 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
   </div>
 </section>
 
+<section class="on" id="s-sangtao">
+  <div id="stWarn"></div>
+
+  <div class="card stbar">
+    <div class="seg" id="stLoai">
+      <button class="on" data-loai="post" title="Bài ảnh — rẻ, nhanh"><svg class="ico"><use href="#i-image"/></svg>Post</button>
+      <button data-loai="reel" title="Video hoạt hình 9:16"><svg class="ico"><use href="#i-live"/></svg>Reel</button>
+    </div>
+    <span class="sep"></span>
+    <input id="stChuDe" placeholder="chủ đề — trống thì agent Ý tưởng tự chọn theo trụ còn thiếu">
+    <label title="Số cảnh / số ảnh"><svg class="ico"><use href="#i-list"/></svg><input id="stSo" type="number" min="1" max="8" value="2"></label>
+    <label id="stGiayWrap" title="Giây mỗi cảnh" style="display:none"><svg class="ico"><use href="#i-gauge"/></svg><input id="stGiay" type="number" min="3" max="10" value="5"></label>
+    <span class="sep"></span>
+    <span id="stGia" class="mono muted" style="font-size:12.5px"></span>
+    <span class="sep"></span>
+    <button id="stThu" title="Chạy thử — in kế hoạch, không gọi API, không tiêu đồng nào"><svg class="ico"><use href="#i-flow"/></svg></button>
+    <button id="stGo" class="primary" title="Giao việc thật cho dây chuyền"><svg class="ico"><use href="#i-bolt"/></svg>Giao việc</button>
+    <button id="stNvMo" title="Nhân vật — sinh character sheet (luật B10)"><svg class="ico"><use href="#i-plus"/></svg></button>
+  </div>
+
+  <div class="card" id="stNvPanel" style="display:none;margin-top:10px">
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <svg class="ico"><use href="#i-shield"/></svg>
+      <input id="nvTen" placeholder="tên nhân vật" style="max-width:160px;margin:0">
+      <input id="nvTa" placeholder="tạo hình: 45 tuổi, tóc túm sau cổ, áo sơ mi xanh nhạt…" style="flex:1;min-width:220px;margin:0">
+      <button id="nvGo">Sinh 4 ảnh chuẩn</button>
+      <span class="i" title="Sinh một lần, dùng mãi. Từ đó mọi bài đều truyền sheet vào nên nhân vật không trôi giữa các cảnh (luật B10).">?</span>
+    </div>
+    <div id="nvKetQua" style="margin-top:8px"></div>
+  </div>
+
+  <div id="stHoSo" class="chips" style="margin-top:12px"></div>
+  <div class="card" id="stStepWrap" style="margin-top:8px">
+    <div id="stStepper" class="muted">bấm <svg class="ico" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-flow"/></svg> để xem dây chuyền sẽ làm gì</div>
+  </div>
+</section>
+<section id="s-nhansu">
+  <div class="card">
+    <h3>Nhân sự của xưởng</h3>
+    <div class="muted">Bảy agent, mỗi agent một việc. Bốn agent dùng Claude thì có <b>vai</b> —
+      câu định vai gửi lên đầu mỗi lượt gọi. Sửa vai ở đây là đổi tính cách agent, không cần sửa code.</div>
+    <div class="muted" style="margin-top:6px">Vai lưu riêng theo từng page, trong
+      <span class="mono">khong-gian/&lt;page&gt;/11-vai-agent.md</span>. Để trống rồi lưu là trả về bản mặc định.</div>
+  </div>
+  <div id="nsList" style="margin-top:14px" class="muted">…</div>
+</section>
+
+<div class="lb" id="stLb" onclick="this.classList.remove('on')"><img id="stLbImg" alt=""></div>
+
 <section id="s-state">
   <div id="stateWarn"></div>
   <div class="grid" id="stateCards"></div>
+  <div class="card" style="margin-top:14px" id="ttCard">
+    <h3>Claude đang trừ vào đâu</h3>
+    <div id="ttChiTiet" class="muted">…</div>
+  </div>
   <div class="card" style="margin-top:14px">
     <h3>Tiến độ trụ nội dung (chu kỳ 20 bài)</h3>
     <div id="pillars"></div>
@@ -756,9 +877,11 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   if (b.dataset.t === "sosanh") loadSoSanh();
   if (b.dataset.t === "soan") loadSoan();
   if (b.dataset.t === "luutru") loadLuuTru();
-  if (b.dataset.t === "state") renderQuanLy();
+  if (b.dataset.t === "state") { renderQuanLy(); loadTinhTien(); }
   if (b.dataset.t === "cauhinh") loadCauHinh();
   if (b.dataset.t === "bangdo") loadBangDo();
+  if (b.dataset.t === "sangtao") loadSangTao();
+  if (b.dataset.t === "nhansu") loadNhanSu();
 });
 
 // ---- upload ----
@@ -1348,7 +1471,12 @@ $("#modeBtn").onclick = async () => {
 };
 
 async function loadState() {
-  const s = await api("/api/state"); STATE = s; DRY = !!s.fb?.DRY_RUN; renderMode();
+  const s = await api("/api/state"); STATE = s;
+  // Không gian chưa có token thì s.fb chỉ có .loi, KHÔNG có DRY_RUN. Dùng !! ở đây là
+  // biến undefined thành false -> thẻ Chốt an toàn báo "ĐĂNG THẬT" trong khi thực tế
+  // đang ở chế độ THỬ. Chỉ ghi đè khi có giá trị thật.
+  if (s.fb?.DRY_RUN != null) DRY = !!s.fb.DRY_RUN;
+  renderMode();
   const p = s.fb?.page;
   const kgHienTai = $("#kgSel").value || "?";
   const chuaToken = /chưa có token|FB_PAGE_ACCESS_TOKEN/i.test(s.fb?.loi || "");
@@ -1361,8 +1489,10 @@ async function loadState() {
 
   const kn = s.fb?.kha_nang || {};
   const cap = (label, v) => {
-    const okv = v === true, txt = v === true ? "OK" : v === false ? "chặn" : String(v);
-    return "<div class='row'><span class='k'>" + label + "</span><span class='pill " + (okv ? "ok" : v === false ? "bad" : "") + "'>" + esc(txt) + "</span></div>";
+    // v == null nghĩa là chưa gọi được API (thường vì chưa có token) — đừng in "undefined"
+    const txt = v === true ? "OK" : v === false ? "chặn" : v == null ? (chuaToken ? "chưa có token" : "chưa rõ") : String(v);
+    const lop = v === true ? "ok" : v === false ? "bad" : "warn";
+    return "<div class='row'><span class='k'>" + label + "</span><span class='pill " + lop + "'>" + esc(txt) + "</span></div>";
   };
   const thieu = s.local?.thieu_file || [];
   const canhBaoKG = thieu.length
@@ -1800,7 +1930,399 @@ function renderMedia() {
 }
 
 $("#reload").onclick = async () => { await loadState(); renderMedia(); toast("Đã tải lại."); };
-(async () => { await loadKhongGian(); await loadState(); renderMedia(); await loadFlow(); await loadSoan(); })();
+(async () => { await loadKhongGian(); await loadState(); renderMedia(); await loadFlow(); await loadSoan(); await loadSangTao(); })();
+
+// ---- Sáng tạo: một thanh giao việc + một stepper ----
+let ST_LOAI = "post", ST_CHUOI = [], ST_POLL = null, ST_XEM = null;
+
+const ST_MAU = { xong:"#2ea043", dang_chay:"#d29922", loi:"#f85149", cho:"#6e7681", bo_qua:"#21262d" };
+const ST_CHU = { xong:"xong", dang_chay:"đang chạy", loi:"lỗi", cho:"chờ", bo_qua:"không dùng" };
+// mỗi agent một icon, lấy từ bộ icon có sẵn -> đọc bằng mắt nhanh hơn đọc chữ
+const ST_ICO = { y_tuong:"i-bolt", bien_kich:"i-doc", hoa_si:"i-image", dung_phim:"i-live",
+                 copywriter:"i-pencil", kiem_duyet:"i-shield", ban_giao:"i-send" };
+const ico = (n, w) => "<svg class='ico'" + (w ? " style='width:" + w + "px;height:" + w + "px'" : "") + "><use href='#" + n + "'/></svg>";
+const mu = (p) => "/media?path=" + encodeURIComponent(p);
+const stZoom = (p) => { $("#stLbImg").src = mu(p); $("#stLb").classList.add("on"); };
+
+function stAgent(ma) { return ST_CHUOI.find((a) => a.ma === ma) || { ten: ma, mo_ta: "" }; }
+function stLoc(loai) { return ST_CHUOI.filter((a) => !a.chi_loai || a.chi_loai === (loai || ST_LOAI)); }
+
+// ---- preview từng giai đoạn ----
+const XEM = {
+  y_tuong: (d) => "<div><b>" + esc(d.da_chon.tieu_de) + "</b> <span class='pill'>" + esc(d.da_chon.tru) + "</span></div>"
+    + "<div class='muted'>" + esc(d.da_chon.mo_ta) + "</div>"
+    + "<div class='muted' style='margin-top:4px;font-size:12.5px'>" + esc(d.vi_sao) + "</div>"
+    + "<div class='muted' style='margin-top:4px;font-size:12px'>"
+    + d.y_tuong.filter((_, i) => i !== d.chon).map((y) => "<s>" + esc(y.tieu_de) + "</s>").join(" · ") + "</div>",
+
+  bien_kich: (d) => d.canh.map((c) => "<div style='margin-top:5px;font-size:12.5px'>"
+    + "<span class='pill'>" + c.thu_tu + "</span> <span class='mono'>" + esc(c.anh_prompt) + "</span>"
+    + "<div class='muted mono' style='font-size:12px'>↳ " + esc(c.chuyen_dong) + "</div></div>").join(""),
+
+  hoa_si: (d) => "<div class='thumbs'>" + d.keyframe.map((k) => "<img loading='lazy' src='" + mu(k.file)
+      + "' title='cảnh " + k.thu_tu + "' onclick=\"stZoom('" + k.file.replace(/'/g, "\\'") + "')\">").join("") + "</div>"
+    + (d.dung_sheet ? "" : "<div class='muted' style='color:#d29922;font-size:12px;margin-top:4px'>"
+      + "chưa có character sheet — nhân vật dễ trôi (B10)</div>"),
+
+  dung_phim: (d) => "<div class='vghep'><video controls preload='metadata' src='" + mu(d.video) + "'></video></div>"
+    + "<div class='thumbs'>" + d.clip.map((c, i) => "<video controls preload='metadata' title='cảnh "
+      + (i + 1) + "' src='" + mu(c) + "'></video>").join("") + "</div>",
+
+  copywriter: (d) => "<div class='fbprev'><div class='fbtop'><div class='fbav'></div>"
+    + "<div style='font-size:12.5px'><b>Page</b><div class='muted' style='font-size:11.5px'>vừa xong · 🌐</div></div></div>"
+    + "<div style='white-space:pre-wrap;font-size:13px'>" + esc(d.caption) + "</div></div>"
+    + "<div class='muted' style='margin-top:4px;font-size:12px'>" + d.caption.trim().split(/\s+/).length + " từ"
+    + (d.sua_lan ? " · tự sửa " + d.sua_lan + "×" : "") + (d.lint?.length ? "" : " · lint sạch") + "</div>"
+    + (d.lint?.length ? "<div class='violation'>" + d.lint.map(esc).join("<br>") + "</div>" : ""),
+
+  kiem_duyet: (d) => "<div style='display:flex;gap:8px;align-items:flex-start'>"
+    + "<span class='diem' style='flex:0 0 auto;background:" + (d.dat ? "#12341c;color:#3fb950" : "#3d1d1d;color:#f85149") + "'>"
+    + d.diem + "</span><span class='muted' style='flex:1'>" + esc(d.nhan_xet) + "</span></div>"
+    + (d.van_de || []).map((v) => "<div class='violation' style='font-size:12.5px'>"
+        + ico(ST_ICO[v.buoc] || "i-chevron", 13) + " " + esc(v.mo_ta) + "</div>").join("")
+    + (d.ghi_chu_he_thong ? "<div class='muted' style='margin-top:4px;font-size:12px'>⚙ " + esc(d.ghi_chu_he_thong) + "</div>" : ""),
+
+  ban_giao: (d) => "<div class='mono' style='font-size:12.5px'>"
+    + d.file.map((f) => esc(f.ten) + " · " + f.MB + "MB").join("<br>") + "</div>"
+    + "<button style='margin-top:8px' onclick=\"document.querySelector('nav button[data-t=flow]').click()\">"
+    + ico("i-flow", 15) + " Duyệt ở tab Quy trình</button>"
+    + "<span class='i' style='margin-left:6px' title='" + esc(d.khach_lam_gi.join(" → ")) + "'>?</span>",
+};
+
+// ---- stepper ----
+function stVeStepper(h) {
+  const ds = stLoc(h?.loai);
+  if (!h) {
+    $("#stStepper").innerHTML = ds.map((a, i) => "<div class='stg'><div class='stg-rail'>"
+      + "<span class='stg-dot' style='background:" + ST_MAU.cho + "'></span>"
+      + (i < ds.length - 1 ? "<span class='stg-line'></span>" : "") + "</div>"
+      + "<div class='stg-body'><div class='stg-head'>" + ico(ST_ICO[a.ma]) + "<b>" + esc(a.ten) + "</b>"
+      + (a.claude ? "<span class='pill'>Claude</span>" : "")
+      + (a.dat_tien ? "<span class='pill' style='color:#d29922'>đắt nhất</span>" : "")
+      + "<span class='i' title='" + esc(a.mo_ta + " · đọc: " + a.doc.join(", ") + " · ra: " + (a.ra || "")) + "'>?</span>"
+      + "</div></div></div>").join("");
+    return;
+  }
+  $("#stStepper").innerHTML = ds.map((a, i) => {
+    const b = h.buoc[a.ma] || { trang_thai: "cho" }, t = b.trang_thai, d = h.dl[a.ma];
+    let than = "";
+    if (t === "loi") than = "<div class='violation' style='font-size:12.5px'>" + esc(b.loi || "lỗi") + "</div>";
+    else if (t === "xong" && d) than = XEM[a.ma] ? XEM[a.ma](d) : "";
+    return "<div class='stg' id='stg-" + a.ma + "'><div class='stg-rail'>"
+      + "<span class='stg-dot' style='background:" + ST_MAU[t] + "' title='" + ST_CHU[t] + "'></span>"
+      + (i < ds.length - 1 ? "<span class='stg-line'></span>" : "") + "</div>"
+      + "<div class='stg-body'><div class='stg-head'>" + ico(ST_ICO[a.ma]) + "<b>" + esc(a.ten) + "</b>"
+      + (b.giay ? "<span class='num mono'>" + b.giay + "s</span>" : "")
+      + (b.chi_phi ? "<span class='num mono'>$" + b.chi_phi + "</span>" : "")
+      + (b.model ? "<span class='num mono'>" + esc(String(b.model).replace(/claude-|\[1m\]/g, "")) + "</span>" : "")
+      + (t === "dang_chay" ? "<span class='num'>đang chạy…</span>" : "")
+      + (t !== "bo_qua" ? "<button style='margin-left:auto;padding:3px 8px' title='chạy lại mắt xích này'"
+          + " onclick=\"stChayLai('" + h.id + "','" + a.ma + "')\">" + ico("i-refresh", 13) + "</button>" : "")
+      + "</div>" + than + "</div></div>";
+  }).join("");
+}
+
+// ---- hồ sơ: một dòng chip ----
+function stVeHoSo(ds) {
+  if (!ds?.length) return void ($("#stHoSo").innerHTML = "");
+  $("#stHoSo").innerHTML = ds.map((h) => {
+    const xau = stLoc(h.loai).some((a) => h.buoc[a.ma] === "loi");
+    const chay = Object.values(h.buoc).includes("dang_chay");
+    const mau = chay ? ST_MAU.dang_chay : xau ? ST_MAU.loi : h.xong ? ST_MAU.xong : ST_MAU.cho;
+    return "<button class='chip" + (ST_XEM?.id === h.id ? " on" : "") + "' onclick=\"stXem('" + h.id + "')\""
+      + " title='" + esc(h.id + " · $" + (h.chi_phi ?? 0).toFixed(3) + (h.vong ? " · " + h.vong + " vòng sửa" : "")) + "'>"
+      + "<span class='d' style='background:" + mau + "'></span>"
+      + ico(h.loai === "reel" ? "i-live" : "i-image", 13)
+      + esc(h.tieu_de.length > 26 ? h.tieu_de.slice(0, 26) + "…" : h.tieu_de)
+      + (h.diem != null ? "<span class='muted mono'>" + h.diem + "</span>" : "")
+      + (h.xong ? "" : "<span onclick=\"event.stopPropagation();stTiep('" + h.id + "')\" title='chạy tiếp'>▸</span>")
+      + "<span onclick=\"event.stopPropagation();stXoa('" + h.id + "')\" title='xoá hồ sơ' class='muted'>✕</span>"
+      + "</button>";
+  }).join("");
+}
+
+async function stXoa(id) {
+  if (!confirm("Xoá hồ sơ " + id + "? Keyframe và clip trong đó mất luôn.")) return;
+  try {
+    await api("/api/sangtao_xoa", { id });
+    if (ST_XEM?.id === id) { ST_XEM = null; stVeStepper(null); }
+    toast("đã xoá " + id); loadSangTao();
+  } catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+}
+
+async function stXem(id) {
+  try { ST_XEM = await api("/api/sangtao_hoso?id=" + encodeURIComponent(id)); stVeStepper(ST_XEM); loadSangTao0(); }
+  catch (e) { toast(esc(e.message)); }
+}
+
+let ST_HS_CACHE = [];
+function loadSangTao0() { stVeHoSo(ST_HS_CACHE); }
+
+async function loadSangTao() {
+  try {
+    const j = await api("/api/sangtao");
+    ST_CHUOI = j.day_chuyen; ST_HS_CACHE = j.ho_so;
+    const c = j.cau_hinh;
+    // kênh tính tiền: một chip nhỏ, chi tiết nằm trong tooltip
+    $("#stWarn").innerHTML = c.san_sang ? "" :
+      "<div class='violation' style='font-size:12.5px'>" + c.thieu.map(esc).join(" · ") + "</div>";
+    stVeHoSo(j.ho_so);
+    if (!ST_XEM && j.ho_so.length) await stXem(j.ho_so[0].id);
+    else if (!ST_XEM) stVeStepper(null);
+    stGia();
+  } catch (e) { $("#stWarn").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+}
+
+document.querySelectorAll("#stLoai button").forEach((b) => b.onclick = () => {
+  ST_LOAI = b.dataset.loai;
+  document.querySelectorAll("#stLoai button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#stGiayWrap").style.display = ST_LOAI === "reel" ? "" : "none";
+  $("#stSo").value = ST_LOAI === "post" ? 2 : 4;
+  if (!ST_XEM) stVeStepper(null);
+  stGia();
+});
+
+async function stGia() {
+  try {
+    const g = await api("/api/sangtao_gia", { loai: ST_LOAI, so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value });
+    const tip = g.agent_chi_tiet.map((x) => x.ma + " " + x.model + " " + (x.dung_cache ? "(dựng cache)" : "(đọc cache)") + " $" + x.usd).join("\n")
+      + (g.so_model > 1 ? "\n\n⚠ đang trộn " + g.so_model + " model — cache là theo từng model nên mỗi model dựng cache riêng. Một model duy nhất rẻ hơn." : "");
+    $("#stGia").innerHTML = "<b>$" + g.tong_usd + "</b>"
+      + " <span class='muted'>+$" + g.agent_tru_vao_goi.toFixed(2) + " gói</span>"
+      + " <span class='i'" + (g.so_model > 1 ? " style='color:#d29922;border-color:#d29922'" : "")
+      + " title='" + esc(tip) + "'>?</span>"
+      + (g.vuot_tran ? " <span style='color:#f85149'>vượt trần</span>" : "");
+    $("#stGo").disabled = g.vuot_tran;
+  } catch (e) { $("#stGia").textContent = e.message; }
+}
+$("#stSo").oninput = stGia;
+$("#stGiay").oninput = stGia;
+$("#stNvMo").onclick = () => {
+  const p = $("#stNvPanel");
+  p.style.display = p.style.display === "none" ? "" : "none";
+};
+
+function stTheoDoi(id) {
+  stNgungTheoDoi();
+  ST_POLL = setInterval(async () => {
+    try {
+      if (id) { ST_XEM = await api("/api/sangtao_hoso?id=" + encodeURIComponent(id)); stVeStepper(ST_XEM); }
+      else {
+        const j = await api("/api/sangtao");
+        ST_HS_CACHE = j.ho_so; stVeHoSo(j.ho_so);
+        const dang = j.ho_so.find((h) => Object.values(h.buoc).includes("dang_chay")) || j.ho_so[0];
+        if (dang) await stXem(dang.id);
+      }
+    } catch {}
+  }, 3000);
+}
+function stNgungTheoDoi() { if (ST_POLL) clearInterval(ST_POLL), ST_POLL = null; }
+
+async function stChayLai(id, ma) {
+  const ghi_chu = prompt("Sửa theo hướng nào? (bỏ trống cũng được)");
+  if (ghi_chu === null) return;
+  toast(ico("i-refresh", 13) + " chạy lại " + stAgent(ma).ten + "…");
+  stTheoDoi(id);
+  try { await api("/api/sangtao_lai", { id, ma, ghi_chu }); toast("xong"); }
+  catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+  finally { stNgungTheoDoi(); await stXem(id); loadSangTao(); }
+}
+async function stTiep(id) {
+  toast("chạy tiếp…"); stTheoDoi(id);
+  try { await api("/api/sangtao", { id }); toast("xong"); }
+  catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+  finally { stNgungTheoDoi(); await stXem(id); loadSangTao(); }
+}
+
+$("#stThu").onclick = async () => {
+  const n = $("#stThu"); n.disabled = true;
+  try {
+    const r = await api("/api/sangtao", { loai: ST_LOAI, chu_de: $("#stChuDe").value.trim(),
+      so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value, thu: true });
+    ST_XEM = null; stVeStepper(null); stVeHoSo(ST_HS_CACHE);
+    toast("chạy thử: ước $" + r.gia.tong_usd + " · chưa tiêu đồng nào");
+  } catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+  finally { n.disabled = false; }
+};
+
+$("#stGo").onclick = async () => {
+  const g = await api("/api/sangtao_gia", { loai: ST_LOAI, so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value });
+  if (!confirm("Giao việc thật — tốn khoảng $" + g.tong_usd + " tiền mặt và $"
+    + g.agent_tru_vao_goi.toFixed(2) + " trừ vào gói.\n\nTiếp tục?")) return;
+  const n = $("#stGo"), cu = n.innerHTML;
+  n.disabled = true; n.innerHTML = ico("i-refresh", 15) + " đang chạy…";
+  ST_XEM = null;
+  $("#stStepper").innerHTML = "<div class='muted'>7 agent chạy lần lượt, mất vài phút. Kết quả hiện dần ở đây.</div>";
+  stTheoDoi(null);
+  try {
+    const r = await api("/api/sangtao", { loai: ST_LOAI, chu_de: $("#stChuDe").value.trim(),
+      so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value });
+    await stXem(r.id);
+    toast(r.da_xong ? "bàn giao xong — duyệt ở tab Quy trình" : "dừng giữa đường, xem mắt xích đỏ");
+  } catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+  finally { n.disabled = false; n.innerHTML = cu; stNgungTheoDoi(); loadSangTao(); }
+};
+
+$("#nvGo").onclick = async () => {
+  const ten = $("#nvTen").value.trim(), ta = $("#nvTa").value.trim();
+  if (!ten || !ta) return toast("cần cả tên và tạo hình");
+  $("#nvGo").disabled = true;
+  $("#nvKetQua").innerHTML = "<div class='muted'>đang sinh 4 ảnh chuẩn…</div>";
+  try {
+    const r = await api("/api/sangtao_nhanvat", { ten, ta });
+    $("#nvKetQua").innerHTML = "<div class='muted'>" + ico("i-shield", 14) + " <b>" + esc(r.ten) + "</b> · "
+      + r.anh.length + " ảnh · <span class='mono'>" + esc(r.thu_muc) + "</span></div>";
+  } catch (e) { $("#nvKetQua").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+  finally { $("#nvGo").disabled = false; }
+};
+
+// ---- Nhân sự: xem và sửa vai từng agent ----
+async function loadNhanSu() {
+  try {
+    const j = await api("/api/nhan_su");
+    $("#nsList").innerHTML = j.nhan_su.map((a, i) => {
+      const nut = a.claude
+        ? "<div class='row' style='gap:8px;margin-top:8px'>"
+          + "<button onclick=\"nsLuu('" + a.ma + "')\">Lưu vai</button>"
+          + (a.da_sua ? "<button onclick=\"nsMacDinh('" + a.ma + "')\">Trả về mặc định</button>" : "")
+          + "</div>"
+        : "";
+      return "<div class='card' style='margin-bottom:12px'>"
+        + "<div class='stg-head'>"
+        + "<span class='pill'>" + (i + 1) + "</span><b style='font-size:15px'>" + esc(a.ten) + "</b>"
+        + "<span class='pill'>" + (a.claude ? "Claude" : "máy") + "</span>"
+        + (a.chi_loai ? "<span class='pill'>chỉ " + esc(a.chi_loai) + "</span>" : "")
+        + (a.dat_tien ? "<span class='pill' style='color:#d29922'>khâu đắt nhất</span>" : "")
+        + (a.da_sua ? "<span class='pill' style='color:#4c8dff'>vai đã sửa</span>" : "")
+        + (a.he_so_gia === 2 ? "<span class='pill' style='color:#d29922'>×2 giá</span>" : "")
+        + "<span class='muted mono' style='margin-left:auto;font-size:12px'>" + esc(a.dung) + "</span>"
+        + "</div>"
+        + "<div class='muted' style='margin-top:4px'>" + esc(a.mo_ta) + "</div>"
+        + (a.claude
+            ? "<label class='muted' style='display:block;margin-top:10px'>Vai — câu này gửi lên đầu mỗi lượt gọi</label>"
+              + "<textarea id='ns-" + a.ma + "' rows='4' style='width:100%;font-family:inherit'>" + esc(a.vai) + "</textarea>"
+              + (a.da_sua ? "<details style='margin-top:6px'><summary class='muted'>bản mặc định</summary>"
+                  + "<div class='muted mono' style='font-size:12px;margin-top:4px'>" + esc(a.vai_goc) + "</div></details>" : "")
+              + nut
+            : "<div class='muted' style='margin-top:8px'>Agent này không gọi Claude nên không có vai — "
+              + "nó chạy bằng máy, đổi hành vi thì sửa cấu hình trong <span class='mono'>core/.env</span>.</div>")
+        + "<div class='muted mono' style='font-size:12px;margin-top:10px'>đọc: " + a.doc.map(esc).join(" · ") + "</div>"
+        + "<div class='muted mono' style='font-size:12px'>ra: " + esc(a.ra || "") + "</div>"
+        + "</div>";
+    }).join("");
+  } catch (e) { $("#nsList").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+}
+
+async function nsLuu(ma) {
+  try {
+    const r = await api("/api/nhan_su_vai", { ma, vai: $("#ns-" + ma).value });
+    toast(r.da_sua ? "Đã lưu vai cho " + ma : "Vai trống — đã trả về bản mặc định");
+    loadNhanSu();
+  } catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+}
+async function nsMacDinh(ma) {
+  if (!confirm("Trả vai của " + ma + " về bản mặc định?")) return;
+  try { await api("/api/nhan_su_vai", { ma, vai: "" }); toast("đã trả về mặc định"); loadNhanSu(); }
+  catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
+}
+
+
+// ---- Cảnh báo tính tiền: SDK tự phát tín hiệu, ta dựng thành dải đỏ trên đầu ----
+// Chạy ở MỌI tab, không riêng tab Sáng tạo — đây là chuyện tiền.
+let TT_DA_TAT = false;
+
+async function loadTinhTien() {
+  try {
+    const t = await api("/api/tinh_tien");
+    ttVeChip(t);
+    ttVeChiTiet(t);
+    if (TT_DA_TAT) return;
+    const el = $("#ttBanner");
+    if (t.da_doi_sang_credit) {
+      const d = t.lan_dau_doi;
+      el.innerHTML = "<div class='ttbar do'>"
+        + "<b>⚠ ĐÃ CHUYỂN SANG TRỪ VÀO API CREDIT</b>"
+        + "<span>SDK báo: “" + esc(d.cau) + "” lúc " + fmtDate(d.luc) + "</span>"
+        + "<span class='muted'>Từ giờ mỗi bài tốn thêm ~$0.08 tiền mặt. "
+        + "Nạp credit, hoặc đặt <span class='mono'>SANGTAO_KENH=api</span> rồi dùng key có spend limit.</span>"
+        + "<button class='x' onclick='ttTat()' title='ẩn tới khi tải lại'>✕</button></div>";
+      return;
+    }
+    const chan = t.gan_day.filter((d) => d.loai === "het_han_muc" || d.loai === "org_chan" || d.loai === "loi_thanh_toan");
+    if (chan.length) {
+      const d = chan[chan.length - 1];
+      el.innerHTML = "<div class='ttbar do'><b>⛔ Dây chuyền bị chặn vì hạn mức</b>"
+        + "<span>“" + esc(d.cau) + "” lúc " + fmtDate(d.luc) + "</span>"
+        + "<button class='x' onclick='ttTat()'>✕</button></div>";
+      return;
+    }
+    const gan = t.gan_day.filter((d) => d.loai === "gan_het_han_muc");
+    if (gan.length) {
+      const d = gan[gan.length - 1];
+      el.innerHTML = "<div class='ttbar vang'><b>Gần hết hạn mức gói</b>"
+        + "<span>“" + esc(d.cau) + "”</span>"
+        + "<span class='muted'>Hết hạn mức thì dây chuyền dừng, hồ sơ giữ nguyên, gọi lại là chạy tiếp.</span>"
+        + "<button class='x' onclick='ttTat()'>✕</button></div>";
+      return;
+    }
+    el.innerHTML = "";
+  } catch { /* route chưa có / server bản cũ -> im lặng */ }
+}
+function ttTat() { TT_DA_TAT = true; $("#ttBanner").innerHTML = ""; }
+
+// Chip trên header — lúc nào cũng thấy, không cần vào tab nào.
+function ttVeChip(t) {
+  const el = $("#ttChip");
+  if (!el) return;
+  const credit = t.kenh === "api" || t.da_doi_sang_credit;
+  el.style.display = "";
+  el.style.borderColor = credit ? "#d29922" : "";
+  el.style.color = credit ? "#d29922" : "";
+  el.innerHTML = "<svg class='ico'><use href='#" + (credit ? "i-chart" : "i-bolt") + "'/></svg>"
+    + "<span>" + (credit ? "API credit" : "gói thuê bao") + "</span>";
+  el.title = credit
+    ? "Claude đang trừ vào API CREDIT" + (t.da_doi_sang_credit && t.kenh !== "api"
+        ? " — SDK đã báo chuyển kênh: “" + t.lan_dau_doi.cau + "”" : " — vì SANGTAO_KENH=api")
+      + "\nBấm để xem chi tiết ở tab Trạng thái."
+    : "Claude đang trừ vào USAGE LIMITS của gói thuê bao (kênh agent-sdk), không tốn API credit."
+      + "\nSDK chưa phát tín hiệu chuyển kênh nào.\nBấm để xem chi tiết ở tab Trạng thái.";
+}
+
+// Card đầy đủ trong tab Trạng thái — chỗ để tra khi cần bằng chứng.
+function ttVeChiTiet(t) {
+  const el = $("#ttChiTiet");
+  if (!el) return;
+  const credit = t.kenh === "api" || t.da_doi_sang_credit;
+  const CHU = { doi_sang_credit:"chuyển sang credit", het_han_muc:"hết hạn mức",
+    org_chan:"org chặn", loi_thanh_toan:"lỗi thanh toán", gan_het_han_muc:"gần hết hạn mức" };
+  el.innerHTML =
+    "<div class='row'><span>Đang trừ vào</span><b style='color:" + (credit ? "#d29922" : "#3fb950") + "'>"
+      + (credit ? "API CREDIT" : "USAGE LIMITS của gói thuê bao") + "</b></div>"
+    + "<div class='row'><span>Kênh gọi</span><span class='mono'>" + esc(t.kenh)
+      + (t.kenh === "agent-sdk" ? " (@anthropic-ai/claude-agent-sdk)" : " (@anthropic-ai/sdk + key)") + "</span></div>"
+    + "<div class='row'><span>Model từng agent</span><span class='mono' style='text-align:right'>"
+      + t.agent.map((a) => a.ten + " → " + a.model.replace(/claude-|\[1m\]/g, "")).join("<br>") + "</span></div>"
+    + "<div class='row'><span>SDK đã báo tổng chi phí</span><span class='mono'>$" + t.da_tieu.usd
+      + " <span class='muted'>qua " + t.da_tieu.luot + " lượt gọi đã ghi sổ</span></span></div>"
+    + "<div class='row'><span>Tín hiệu chuyển kênh</span><span>"
+      + (t.so_lan.doi_sang_credit ? "<b style='color:#f85149'>" + t.so_lan.doi_sang_credit + " lần</b>"
+         : "<span style='color:#3fb950'>chưa lần nào</span>") + "</span></div>"
+    + (t.gan_day.length
+        ? "<div class='muted' style='margin-top:10px'>Tín hiệu gần đây</div>"
+          + t.gan_day.slice().reverse().map((d) => "<div class='row' style='font-size:12.5px'>"
+            + "<span>" + fmtDate(d.luc) + "</span>"
+            + "<span>" + esc(CHU[d.loai] || d.loai) + " · <span class='mono'>" + esc(d.cau) + "</span></span></div>").join("")
+        : "<div class='muted' style='margin-top:10px'>Chưa có tín hiệu nào — sổ "
+          + "<span class='mono'>core/canh-bao-tinh-tien.log</span> đang rỗng.</div>")
+    + "<div class='muted' style='margin-top:10px;font-size:12.5px'>Cách đọc: SDK tự phát câu thông báo khi "
+      + "đổi nguồn tính tiền. Hệ thống khớp bằng chính hằng số của SDK "
+      + "(<span class='mono'>USAGE_TRANSITION_PREFIXES</span>) nên đổi câu chữ thì <span class='mono'>npm update</span> "
+      + "là tự đúng theo. Đổi kênh bằng <span class='mono'>SANGTAO_KENH</span> trong <span class='mono'>core/.env</span>.</div>";
+}
+
+loadTinhTien();
+setInterval(loadTinhTien, 30000);
+
 </script>
 </body>
 </html>

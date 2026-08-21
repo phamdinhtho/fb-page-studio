@@ -7,9 +7,11 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
+import { rootDir, lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
 import * as A from "../lib/actions.mjs";
 import * as P from "../lib/pipeline.mjs";
+import * as ST from "../lib/sangtao.mjs";
+import * as AG from "../lib/agents.mjs";
 import * as D from "../lib/drafts.mjs";
 import * as SL from "../lib/solieu.mjs";
 import * as AR from "../lib/archive.mjs";
@@ -85,6 +87,55 @@ const ROUTES = {
     }
     return r;
   },
+  "GET /api/sangtao": async () => ({
+    cau_hinh: ST.cauHinh(),
+    gia: {
+      post: ST.uocGia({ loai: "post", so_shot: 2 }),
+      reel: ST.uocGia({ loai: "reel", so_shot: 4, giay_moi_shot: 5 }),
+    },
+    day_chuyen: AG.AGENTS.map((a) => ({
+      ma: a.ma, ten: a.ten, mo_ta: a.mo_ta, claude: !!a.claude, chi_loai: a.chi_loai || null,
+      vai: a.vai || null, doc: a.doc || [], ra: a.ra || null, dat_tien: !!a.dat_tien,
+    })),
+    ho_so: AG.dsHoSo().slice(0, 20).map((h) => ({
+      id: h.id, loai: h.loai, tieu_de: h.dl?.bien_kich?.tieu_de || h.chu_de || "(chưa có tên)",
+      tao_luc: h.tao_luc, vong: h.vong, chi_phi: h.chi_phi,
+      xong: h.buoc?.ban_giao?.trang_thai === "xong",
+      diem: h.dl?.kiem_duyet?.diem ?? null,
+      buoc: Object.fromEntries(Object.entries(h.buoc || {}).map(([k, v]) => [k, v.trang_thai])),
+    })),
+  }),
+  "POST /api/sangtao_gia": async (b) => ST.uocGia(b),
+  "POST /api/sangtao": async (b) => AG.chayWorkflow(b),
+  "POST /api/sangtao_lai": async (b) => AG.chayLaiBuoc(b.id, b.ma, { ghi_chu: b.ghi_chu }),
+  "GET /api/sangtao_hoso": async (_b, q) => AG.docHoSo(q.get("id")),
+  "POST /api/sangtao_xoa": async (b) => AG.xoaHoSo(b.id),
+  "POST /api/sangtao_nhanvat": async (b) => ST.taoNhanVat(b),
+  "GET /api/nhan_su": async () => ({ nhan_su: AG.dsNhanSu(), cau_hinh: ST.cauHinh() }),
+  // Sổ cảnh báo tính tiền — giao diện hỏi route này ở mọi tab, không riêng tab Sáng tạo,
+  // vì đây là chuyện tiền: phải thấy dù đang mở tab nào.
+  "GET /api/tinh_tien": async () => {
+    const ds = ST.docCanhBao();
+    const doi_kenh = ds.filter((d) => d.loai === "doi_sang_credit");
+    const chan = ds.filter((d) => d.loai === "het_han_muc" || d.loai === "org_chan" || d.loai === "loi_thanh_toan");
+    return {
+      kenh: ST.cauHinh().kenh, tinh_tien: ST.cauHinh().tinh_tien,
+      da_doi_sang_credit: doi_kenh.length > 0,
+      lan_dau_doi: doi_kenh[0] || null,
+      moi_nhat: ds[ds.length - 1] || null,
+      so_lan: { doi_sang_credit: doi_kenh.length, bi_chan: chan.length, tong: ds.length },
+      gan_day: ds.slice(-8),
+      // model thật của 4 agent + tổng chi phí SDK đã báo lại, gom từ mọi hồ sơ
+      agent: AG.AGENTS.filter((a) => a.claude).map((a) => ({ ma: a.ma, ten: a.ten, model: ST.modelCua(a.ma) })),
+      da_tieu: (() => {
+        let usd = 0, luot = 0;
+        for (const h of AG.dsHoSo()) for (const b of Object.values(h.buoc || {}))
+          if (b.chi_phi_that != null) { usd += b.chi_phi_that; luot++; }
+        return { usd: +usd.toFixed(4), luot };
+      })(),
+    };
+  },
+  "POST /api/nhan_su_vai": async (b) => AG.ghiVai(b.ma, b.vai),
   "POST /api/reply": async (b) => A.replyComment(b),
   "POST /api/hide": async (b) => A.hideComment(b),
   "POST /api/delete": async (b) => A.deletePost(b),
@@ -127,13 +178,18 @@ const server = http.createServer(async (req, res) => {
     } catch (e) { return send(400, { loi: e.message }); }
   }
 
+  // Phục vụ media để xem trước. Chỉ trong KHÔNG GIAN đang chọn (assets/ và
+  // posts/drafts/ — nơi dây chuyền agent để keyframe với clip), và chỉ đuôi media.
   if (url.pathname === "/media") {
     const want = path.resolve(url.searchParams.get("path") || "");
-    const assets = path.resolve(path.join(DIR, "..", "assets"));
-    if (!want.startsWith(assets + path.sep) || !fs.existsSync(want)) return send(403, { loi: "chỉ phục vụ file trong assets/" });
+    let goc;
+    try { goc = path.resolve(rootDir()); } catch { return send(403, { loi: "chưa chọn không gian" }); }
+    if (!want.startsWith(goc + path.sep)) return send(403, { loi: "chỉ phục vụ file trong không gian đang chọn" });
     const ext = path.extname(want).toLowerCase();
     const mime = { ".mp4": "video/mp4", ".mov": "video/quicktime", ".m4v": "video/x-m4v",
-      ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif" }[ext] || "application/octet-stream";
+      ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif" }[ext];
+    if (!mime) return send(403, { loi: "chỉ phục vụ ảnh và video" });
+    if (!fs.existsSync(want)) return send(404, { loi: "không thấy file" });
     res.writeHead(200, { "Content-Type": mime, "Content-Length": fs.statSync(want).size, "Cache-Control": "no-store" });
     return fs.createReadStream(want).pipe(res);
   }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Mỗi ngày 6:00 sáng, dây chuyền agent làm 1 reel cho page hoạt hình.
+  Máy phải đang bật (hoặc đang sleep có Power Nap). Máy tắt thì launchd chạy bù
+  ngay lần bật máy kế tiếp.
+
+  Cài:
+    cp core/launchd/com.xuong-noi-dung.sangtao.plist.example \
+       ~/Library/LaunchAgents/com.xuong-noi-dung.sangtao.plist
+    # sửa ĐƯỜNG DẪN DỰ ÁN trong file cho đúng máy bạn
+    launchctl load ~/Library/LaunchAgents/com.xuong-noi-dung.sangtao.plist
+
+  Xem log:   tail -f /tmp/sangtao.log
+  Chạy thử ngay:  launchctl start com.xuong-noi-dung.sangtao
+  Bỏ:        launchctl unload ~/Library/LaunchAgents/com.xuong-noi-dung.sangtao.plist
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.xuong-noi-dung.sangtao</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/node</string>
+    <string>/Users/mac/Desktop/chat AI/core/bin/sangtao.mjs</string>
+    <string>reel</string>
+    <string>--kg</string><string>hoat-hinh</string>
+  </array>
+
+  <key>WorkingDirectory</key><string>/Users/mac/Desktop/chat AI</string>
+
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>
+
+  <key>StandardOutPath</key><string>/tmp/sangtao.log</string>
+  <key>StandardErrorPath</key><string>/tmp/sangtao.log</string>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>

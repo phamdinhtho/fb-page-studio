@@ -1,0 +1,69 @@
+# Xưởng nội dung Facebook Page
+
+Mỗi page là **một không gian riêng**: bộ luật riêng, persona riêng, kho lưu trữ riêng,
+token riêng. Code thì dùng chung một bộ.
+
+```
+chat AI/
+├── core/                      CODE DÙNG CHUNG — không chứa dữ liệu của page nào
+│   ├── lib/                     core · actions · pipeline · archive · drafts · solieu
+│   ├── mcp-server.js            MCP cho Claude (22 tool)
+│   ├── dashboard/               bảng điều khiển web
+│   ├── test-lint.mjs            24 test bộ luật caption
+│   ├── lay-token.sh             đổi token ngắn hạn -> vĩnh viễn
+│   └── prep-media.sh            chuẩn hoá HEIC / cắt frame video
+│
+├── khong-gian/
+│   ├── _current.json            đang chọn page nào + danh sách page
+│   └── tracy-nguyen/            ← MỘT KHÔNG GIAN
+│       ├── .env                   page id + token riêng
+│       ├── 00-RULES.md            bộ luật riêng
+│       ├── 01…10-*.md             persona, giọng, trụ nội dung, mẫu caption
+│       ├── NHAT-KY.md             câu chuyện theo thời gian (tự sinh)
+│       ├── HO-SO-NHAN-VAT.md      ai xuất hiện bài nào (tự sinh)
+│       ├── HO-SO-QUAN.md          quán đã review (tự sinh)
+│       ├── QUY-TRINH.md           quy trình 8 bước
+│       ├── assets/                inbox · bank · used · frames
+│       └── posts/                 luu/ (nguồn sự thật) · drafts/ · _index.md
+└── .mcp.json
+```
+
+## Chạy
+```bash
+bash core/dashboard/start.sh          # http://127.0.0.1:8787
+node core/test-lint.mjs               # kiểm bộ luật sau khi sửa 00-RULES.md
+```
+
+## Xoá page
+Trong **tab Trạng thái → Quản lý page**, bấm icon thùng rác. Trước khi xoá, hệ thống hiện
+đúng những gì sẽ mất: số bài trong kho lưu trữ, số media, số bản nháp, số file luật,
+tổng dung lượng, và có token hay không. Phải **gõ đúng slug** mới xoá.
+
+Ba chốt an toàn:
+- Không xoá được page **đang mở** — phải chuyển sang page khác trước
+- Không xoá được page **cuối cùng còn lại**
+- Xoá là **chuyển vào `khong-gian/_da-xoa/`**, không rm thật
+
+Thùng rác **giữ 30 ngày** rồi tự xoá hẳn. Đếm ngược hiện trong tab Trạng thái, dưới 7 ngày
+thì đổi sang màu đỏ. Trong 30 ngày đó bấm icon hoàn tác là lấy lại nguyên vẹn.
+Việc dọn rác quá hạn chạy tự động mỗi lần liệt kê không gian.
+
+## Đổi / thêm page
+- **Trong giao diện**: dropdown ở góc trên phải, nút **+ page** để tạo mới
+- **Từ chat**: `khong_gian` (liệt kê) · `chon_khong_gian` · `tao_khong_gian` ·
+  `xoa_khong_gian` (gọi không có `confirm` để xem cảnh báo trước) · `thung_rac` (xem / phục hồi)
+- Tạo mới có thể **sao chép bộ luật + persona** từ page có sẵn làm điểm khởi đầu
+
+Đổi không gian là đổi toàn bộ: luật, nháp, kho lưu trữ, số liệu, token. Cả giao diện và
+Claude đều theo cùng một con trỏ trong `khong-gian/_current.json`.
+
+## Không gắn cứng vào page nào
+| Thứ | Đọc từ đâu |
+|---|---|
+| Page ID, token, chế độ thử | `khong-gian/<page>/.env` |
+| Bộ luật, checklist trước khi đăng | `khong-gian/<page>/00-RULES.md` |
+| Trụ nội dung + chỉ tiêu | `khong-gian/<page>/06-content-pillars.md` |
+| Mẫu caption | `khong-gian/<page>/08-post-templates.md` |
+| Kho lưu trữ | `khong-gian/<page>/posts/luu/` |
+
+Thêm page thứ ba, thứ tư chỉ là thêm một thư mục trong `khong-gian/`.

@@ -6,7 +6,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { lintCaption } from "./lib/core.mjs";
+import { lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, thungRac, donThungRac, phucHoiKhongGian } from "./lib/core.mjs";
 import * as A from "./lib/actions.mjs";
 import * as AR from "./lib/archive.mjs";
 
@@ -15,6 +15,47 @@ function ok(obj) {
 }
 
 const TOOLS = [
+  {
+    name: "khong_gian",
+    description: "Liệt kê các không gian (mỗi page một ngữ cảnh riêng: luật, persona, kho lưu trữ, token). Cho biết đang chọn cái nào.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "chon_khong_gian",
+    description: "Đổi sang không gian khác. Sau khi đổi, MỌI tool và cả bảng điều khiển đều làm việc trên page đó.",
+    inputSchema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
+  },
+  {
+    name: "tao_khong_gian",
+    description: "Tạo không gian mới cho một page khác. Có thể sao chép bộ luật + persona từ một không gian có sẵn làm điểm khởi đầu.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "chữ thường, số, gạch ngang" },
+        ten: { type: "string" }, page_id: { type: "string" }, mo_ta: { type: "string" },
+        sao_chep_luat_tu: { type: "string", description: "slug không gian nguồn để copy 00-RULES.md, 01-identity.md…" },
+      },
+      required: ["slug"],
+    },
+  },
+  {
+    name: "xoa_khong_gian",
+    description: "Xoá một không gian. Gọi KHÔNG có confirm để xem cảnh báo (mất bao nhiêu bài lưu trữ, media, MB). Muốn xoá thật thì truyền confirm đúng bằng slug — mặc định chuyển vào thùng rác _da-xoa/, lấy lại được.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string" },
+        confirm: { type: "string", description: "phải đúng bằng slug mới xoá" },
+        xoa_han: { type: "boolean", description: "true = rm thật, KHÔNG lấy lại được. Mặc định false (thùng rác)" },
+      },
+      required: ["slug"],
+    },
+  },
+  {
+    name: "thung_rac",
+    description: "Xem thùng rác không gian: còn bao nhiêu ngày trước khi bị xoá hẳn (giữ 30 ngày). Cũng phục hồi được.",
+    inputSchema: { type: "object", properties: { phuc_hoi: { type: "string", description: "tên thư mục trong thùng rác để lấy lại" } } },
+  },
   {
     name: "fb_check",
     description: "Kiểm tra kết nối: tên page, số follower, quyền của token, trạng thái DRY_RUN. Chạy cái này trước tiên.",
@@ -213,6 +254,11 @@ const server = new Server({ name: "tracy-fb", version: "1.1.0" }, { capabilities
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
 
 const HANDLERS = {
+  khong_gian: () => dsKhongGian(),
+  chon_khong_gian: (a) => chonKhongGian(a.slug),
+  tao_khong_gian: (a) => taoKhongGian(a.slug, a),
+  xoa_khong_gian: (a) => xoaKhongGian(a.slug, a),
+  thung_rac: (a) => a.phuc_hoi ? phucHoiKhongGian(a.phuc_hoi) : ({ giu_ngay: 30, thung_rac: thungRac() }),
   fb_check: () => A.check(),
   fb_lint_caption: (a) => {
     const w = lintCaption(a.message);

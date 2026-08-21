@@ -4,9 +4,10 @@
 // Không bao giờ sửa các file tự sinh bằng tay — sửa file bài rồi sinh lại.
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT_DIR } from "./core.mjs";
+import { rootDir, ghiFile, themDong } from "./core.mjs";
+import * as SL from "./solieu.mjs";
 
-const LUU = path.join(ROOT_DIR, "posts/luu");
+const LUU = () => path.join(rootDir(), "posts/luu");
 const MOC_LUAT = "2026-08-19"; // từ ngày có bộ luật; bài trước đó không lưu
 
 const slug = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d")
@@ -44,11 +45,11 @@ function parse(file) {
 }
 
 export function docTatCa() {
-  if (!fs.existsSync(LUU)) return [];
+  if (!fs.existsSync(LUU())) return [];
   const out = [];
-  for (const nam of fs.readdirSync(LUU).filter((d) => /^\d{4}$/.test(d))) {
-    for (const f of fs.readdirSync(path.join(LUU, nam)).filter((f) => f.endsWith(".md"))) {
-      try { out.push(parse(path.join(LUU, nam, f))) } catch { /* bỏ file lỗi */ }
+  for (const nam of fs.readdirSync(LUU()).filter((d) => /^\d{4}$/.test(d))) {
+    for (const f of fs.readdirSync(path.join(LUU(), nam)).filter((f) => f.endsWith(".md"))) {
+      try { out.push(parse(path.join(LUU(), nam, f))) } catch { /* bỏ file lỗi */ }
     }
   }
   return out.sort((a, b) => String(b.ngay).localeCompare(String(a.ngay)));
@@ -58,7 +59,7 @@ export function luuBai(b) {
   const ngay = b.ngay || new Date().toISOString();
   if (ngay.slice(0, 10) < MOC_LUAT) return { bo_qua: true, ly_do: `bài trước ${MOC_LUAT} — không lưu trữ (chủ page đã chốt)` };
   const nam = ngay.slice(0, 4);
-  const dir = path.join(LUU, nam);
+  const dir = path.join(LUU(), nam);
   fs.mkdirSync(dir, { recursive: true });
   const id = b.id || `${ngay.slice(0, 10)}-${slug(b.tieu_de || b.quan || (b.caption || "").split(/\s+/).slice(0, 5).join("-"))}`;
   const file = path.join(dir, `${id}.md`);
@@ -66,7 +67,7 @@ export function luuBai(b) {
   const meta = {
     ngay, tru: b.tru ?? null, loai: b.loai ?? null, cach_dang: b.cach_dang ?? null,
     link: b.link ?? null, post_id: b.post_id ?? null, video_id: b.video_id ?? null,
-    media: b.media ? path.relative(ROOT_DIR, b.media) : null,
+    media: b.media ? path.relative(rootDir(), b.media) : null,
     quan: b.quan ?? null, nhan_vat: b.nhan_vat ?? [], canon: b.canon ?? [],
     so_lieu: b.so_lieu ?? null, cap_nhat: new Date().toISOString(),
   };
@@ -74,11 +75,24 @@ export function luuBai(b) {
     `## Caption\n${(b.caption || "").trim()}\n\n` +
     `## Bối cảnh thật\n${(b.boi_canh || "").trim() || "(chưa ghi)"}\n\n` +
     `## Ghi chú luật\n${(b.ghi_chu_luat || "").trim() || "(không có)"}\n`;
-  fs.writeFileSync(file, noi_dung);
+  ghiFile(file, noi_dung);
   return { da_luu: true, id, file, ...sinhTatCa() };
 }
 
 // ---------- CÁC BẢNG TỰ SINH ----------
+/** Đọc trụ nội dung + chỉ tiêu từ 06-content-pillars.md của KHÔNG GIAN đang chọn.
+ *  Không gắn cứng, vì mỗi page có bộ trụ khác nhau. */
+export function docTru() {
+  try {
+    const s = fs.readFileSync(path.join(rootDir(), "06-content-pillars.md"), "utf8");
+    const ra = {};
+    for (const m of s.matchAll(/^\|\s*(\d+)\s*\|\s*\*\*(.+?)\*\*\s*\|[^|]*\|\s*(\d+)\s*\|/gm)) {
+      ra[`Trụ ${m[1]} ${m[2].trim()}`] = +m[3];
+    }
+    return ra;
+  } catch { return {}; }
+}
+
 const CANH_BAO = "<!-- FILE TỰ SINH từ posts/luu/ — đừng sửa tay, sửa file bài rồi sinh lại -->";
 const dm = (iso) => { const d = new Date(iso); return d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }); };
 const gio = (iso) => { const d = new Date(iso); return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }); };
@@ -154,7 +168,7 @@ function sinhIndex(bai) {
   // đếm trụ
   const dem = {};
   for (const b of bai) if (b.tru) dem[b.tru] = (dem[b.tru] || 0) + 1;
-  const CAN = { "Trụ 1 Review quán": 7, "Trụ 2 Kiến thức đi quán": 4, "Trụ 3 Đời thường đêm SG": 5, "Trụ 4 Quan điểm": 3, "Trụ 5 Hỏi thật / cộng đồng": 1 };
+  const CAN = docTru();
   s += `\n## Đếm trụ nội dung (chu kỳ 20 bài)\n`;
   for (const [t, c] of Object.entries(CAN)) s += `- ${t}: ${dem[t] || 0}/${c}\n`;
   // media đã dùng
@@ -174,9 +188,9 @@ export function sinhTatCa() {
     "HO-SO-QUAN.md": sinhHoSoQuan(bai),
     "posts/_index.md": sinhIndex(bai),
   };
-  for (const [f, noi_dung] of Object.entries(ra)) fs.writeFileSync(path.join(ROOT_DIR, f), noi_dung);
-  fs.writeFileSync(path.join(ROOT_DIR, "posts/archive.jsonl"),
-    bai.map((b) => JSON.stringify({ ...b, file: path.relative(ROOT_DIR, b.file) })).join("\n") + (bai.length ? "\n" : ""));
+  for (const [f, noi_dung] of Object.entries(ra)) ghiFile(path.join(rootDir(), f), noi_dung);
+  ghiFile(path.join(rootDir(), "posts/archive.jsonl"),
+    bai.map((b) => JSON.stringify({ ...b, file: path.relative(rootDir(), b.file) })).join("\n") + (bai.length ? "\n" : ""));
   return { so_bai: bai.length, da_sinh: [...Object.keys(ra), "posts/archive.jsonl"] };
 }
 
@@ -185,6 +199,8 @@ export function capNhatSoLieu(id, so_lieu) {
   if (!bai) throw new Error(`không thấy bài: ${id}`);
   let s = fs.readFileSync(bai.file, "utf8");
   s = s.replace(/^so_lieu:.*$/m, `so_lieu: ${JSON.stringify(so_lieu)}`);
-  fs.writeFileSync(bai.file, s);
+  ghiFile(bai.file, s);
+  // frontmatter chỉ giữ số mới nhất -> ghi thêm 1 dòng vào chuỗi để không mất lịch sử
+  try { if (bai.post_id) SL.ghiDo([{ ...so_lieu, post_id: bai.post_id, ngay_dang: bai.ngay, loai: bai.loai }]); } catch { /* không chặn */ }
   return { da_cap_nhat: id, so_lieu, ...sinhTatCa() };
 }

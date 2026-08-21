@@ -26,34 +26,56 @@
   --navw:226px; --headh:53px;
 }
 html{background:var(--bg)}
+
+svg.ico{width:16px;height:16px;flex-shrink:0;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:11px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.ava{width:38px;height:38px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;
+  font-weight:700;font-size:16px;color:#fff;letter-spacing:-.02em;
+  background:linear-gradient(140deg,var(--accent),#b06ae8)}
+.bmeta{min-width:0}
+.btop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:15px;margin:0;font-weight:660;letter-spacing:-.01em;white-space:nowrap}
+.kgwrap{position:relative;display:inline-flex;align-items:center}
+#kgSel{appearance:none;width:auto;min-width:0;max-width:190px;padding:3px 26px 3px 10px;
+  font-size:12px;font-weight:600;border-radius:999px;background:var(--soft);cursor:pointer}
+.kgchev{position:absolute;right:8px;pointer-events:none;width:13px;height:13px;color:var(--dim)}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:9px;color:var(--dim);
+  width:31px;height:31px;display:grid;place-items:center;cursor:pointer;padding:0}
+.iconbtn:hover{color:var(--ink);border-color:var(--dim)}
+.mode{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+  border:1px solid var(--line);font:inherit;font-size:13px;font-weight:640;cursor:pointer;background:var(--soft)}
+.mode.live{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.mode.test{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
   font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-header{position:sticky;top:0;z-index:20;background:var(--panel);box-shadow:var(--shadow);
-  padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.02em;color:var(--accent)}
+
+
+
 .sub{color:var(--dim);font-size:13px}
 .grow{flex:1}
-.mode{display:flex;align-items:center;gap:9px;padding:6px 12px;border-radius:999px;
-  border:1px solid var(--line);font-size:13px;font-weight:600;cursor:pointer;background:var(--soft)}
-.mode.live{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
-.mode.test{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
-.dot{width:8px;height:8px;border-radius:99px;background:currentColor}
+
+
+
+
 /* ---- khung: nav dọc bên trái + nội dung bên phải ---- */
-.shell{display:flex;align-items:flex-start}
+.shell{display:flex;align-items:flex-start}  /* nav là sidebar dọc -> phải flex, để block thì main bị đẩy xuống dưới nav cao 100vh */
 nav{flex:0 0 var(--navw);width:var(--navw);display:flex;flex-direction:column;gap:2px;
   padding:14px 10px;background:var(--panel);border-right:1px solid var(--line);
   position:sticky;top:var(--headh);height:calc(100vh - var(--headh));overflow-y:auto;z-index:19}
-nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;
-  border-radius:8px;padding:9px 11px;
-  font:inherit;font-size:15px;color:var(--ink);font-weight:500;cursor:pointer;white-space:nowrap}
+
+nav button{width:100%;text-align:left;background:none;border:0;border-radius:8px;
+  padding:9px 11px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);
+  cursor:pointer;display:inline-flex;align-items:center;gap:11px}
 nav button:hover{background:var(--hover)}
-nav button.on{background:var(--accentsoft);color:var(--accent);font-weight:600}
+nav button svg.ico{width:19px;height:19px;color:var(--dim)}
+nav button.on{background:var(--accentsoft);color:var(--accent);font-weight:640}
+nav button.on svg.ico{color:var(--accent)}
+
 /* icon: nét theo màu chữ -> tab đang mở tự thành xanh FB */
-.ic{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:var(--dim);stroke-width:1.75;
-  stroke-linecap:round;stroke-linejoin:round}
-nav button:hover .ic{stroke:var(--ink)}
-nav button.on .ic{stroke:var(--accent)}
 .navgroup{padding:6px 11px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;
   text-transform:uppercase;color:var(--dim);user-select:none}
 .navgroup:not(:first-child){margin-top:9px;padding-top:13px;border-top:1px solid var(--line)}
@@ -68,6 +90,71 @@ main{flex:1;min-width:0;padding:20px;max-width:1100px;margin:0 auto}
   .navgroup{display:none}   /* hàng ngang không đủ chỗ cho tên nhóm */
 }
 section{display:none}section.on{display:block}
+.pgt{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.dbhead{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.dbhead>div{flex:1}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.tile{background:var(--panel);border-radius:8px;box-shadow:var(--shadow);padding:14px 15px}
+.tile .lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+.tile .num{font-size:27px;font-weight:700;letter-spacing:-.03em;margin-top:5px;line-height:1.1}
+.tile .ghi{font-size:12px;color:var(--dim);margin-top:3px}
+.chartwrap{position:relative}
+.chartwrap svg{display:block;width:100%;height:auto}
+.gridln{stroke:var(--line);stroke-width:1}
+.axtx{fill:var(--dim);font-size:11px;font-family:inherit}
+.dlbl{fill:var(--ink);font-size:11px;font-weight:600;font-family:inherit}
+.tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;z-index:5;
+  background:var(--ink);color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;
+  line-height:1.5;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.tip.on{opacity:1}
+.trong{padding:26px 14px;text-align:center;color:var(--dim);font-size:13.5px;
+  border:1px dashed var(--line);border-radius:9px}
+.cfg h3{margin:0}
+.cfghd{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.cfghd h3{flex:1}
+.statgrid{display:grid;gap:1px;background:var(--line);border-radius:8px;overflow:hidden;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.statgrid>div{background:var(--panel);padding:10px 12px;min-width:0}
+.statgrid .lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+.statgrid .val{margin-top:3px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.permrow{display:flex;gap:12px;align-items:flex-start;margin-top:13px}
+.permlbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--dim);padding-top:6px;flex-shrink:0}
+.quyen{display:flex;flex-wrap:wrap;gap:5px}
+.quyen span{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;padding:3px 8px;
+  border-radius:6px;background:var(--soft);color:var(--dim)}
+.quyen span.co{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.quyen span.thieu{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.tkform{display:flex;gap:8px}
+.tkform input{flex:1;min-width:0}
+.inlinechk{display:inline-flex;gap:6px;align-items:center;margin:9px 0 0;
+  font-weight:500;font-size:13px;color:var(--dim)}
+.huong-dan{margin-top:15px;border-top:1px solid var(--line);padding-top:13px}
+.huong-dan summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;
+  font-weight:600;color:var(--accent);list-style:none}
+.huong-dan summary::-webkit-details-marker{display:none}
+.huong-dan[open] summary{margin-bottom:14px}
+.hdbody{display:grid;gap:15px}
+.hdbuoc{display:flex;gap:11px;align-items:flex-start}
+.hdbuoc .stt{width:21px;height:21px;border-radius:99px;background:var(--accentsoft);color:var(--accent);
+  display:grid;place-items:center;font-size:11.5px;font-weight:700;flex-shrink:0;margin-top:2px}
+.hdbuoc b{display:block;font-size:13.5px;margin-bottom:2px}
+.cmdrow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.cmd{background:#1c1e21;color:#e4e6eb;padding:9px 12px;border-radius:7px;
+  font-size:12.5px;overflow-x:auto;flex:1;min-width:220px}
+.lnk{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-weight:600;
+  text-decoration:none;padding:5px 11px;border-radius:7px;background:var(--accentsoft);
+  color:var(--accent);font-size:12.5px;white-space:nowrap}
+.lnk:hover{background:var(--soft)}
+.cfgcols{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.linklist a{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;
+  text-decoration:none;color:var(--ink);font-size:13.5px;font-weight:500}
+.linklist a:hover{background:var(--hover)}
+.linklist a svg.ico{color:var(--dim)}
+.taskrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;
+  padding:11px 0;border-bottom:1px solid var(--line)}
+.taskrow:last-child{border:0;padding-bottom:0}
+.taskrow b{font-size:13.5px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .card{background:var(--panel);border:0;border-radius:8px;box-shadow:var(--shadow);padding:16px}
 .card h3{margin:0 0 10px;font-size:13px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
@@ -166,50 +253,76 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 </head>
 <body>
 
+<!-- bộ icon: khai báo 1 lần, gọi lại bằng <use href="#i-..."> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 7h18v3H3zM5 10v10h14V10"/><path d="M10 14h4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 5 13h5l-1 9 8-11h-5l1-9z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7h18v3.5H3zM4.8 10.5V19a1 1 0 0 0 1 1h12.4a1 1 0 0 0 1-1v-8.5M10 14h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18M6.5 21V11M11.5 21V5M16.5 21v-8M21 21v-4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5A8.4 8.4 0 0 1 12.5 20a8.9 8.9 0 0 1-4-.9L3.5 20.5l1.4-4.6A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><path d="M10.5 7.5H21M10.5 16.5H21M3 7l2 2 4-4M3 16l2 2 4-4"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M13.4 10.6 17 7"/><path d="M3.5 18a9 9 0 1 1 17 0"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M20.5 16.5L15.5 11 6 20"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.12 2.12 0 0 0-3-3L5 17v3zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 8 8H7"/><path d="M4 6v6h6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10.5 13.5M21 3l-7 18-3.5-7.5L3 10z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1.5 14h5M9.5 8h5M17.5 16h5"/></symbol>
+</defs></svg>
+
 <header>
-  <div>
-    <h1>Tracy Nguyễn</h1>
-    <div class="sub" id="pageSub">đang tải…</div>
+  <div class="brand">
+    <div class="ava" id="hAva">T</div>
+    <div class="bmeta">
+      <div class="btop">
+        <h1 id="hTen">…</h1>
+        <div class="kgwrap">
+          <select id="kgSel" title="Chọn page"></select>
+          <svg class="ico kgchev"><use href="#i-chevron"/></svg>
+        </div>
+        <button class="iconbtn" id="kgNew" title="Tạo page mới"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="sub" id="pageSub">đang tải…</div>
+    </div>
   </div>
   <div class="grow"></div>
-  <button class="mode" id="modeBtn" title="Bấm để đổi chế độ"><span class="dot"></span><span id="modeTxt">…</span></button>
-  <button class="ghost" id="reload">Tải lại</button>
+  <button class="mode" id="modeBtn" title="Bấm để đổi chế độ">
+    <svg class="ico" id="modeIco"><use href="#i-shield"/></svg><span id="modeTxt">…</span>
+  </button>
+  <button class="iconbtn" id="reload" title="Tải lại"><svg class="ico"><use href="#i-refresh"/></svg></button>
 </header>
 
 <!-- bộ icon: khai báo 1 lần, gọi lại bằng <use href="#i-..."> -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-flow" viewBox="0 0 24 24"><path d="M10.5 7.5H21M10.5 16.5H21M3 7l2 2 4-4M3 16l2 2 4-4"/></symbol>
-  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.12 2.12 0 0 0-3-3L5 17v3zM13.5 6.5l4 4"/></symbol>
-  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10.5 13.5M21 3l-7 18-3.5-7.5L3 10z"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5A8.4 8.4 0 0 1 12.5 20a8.9 8.9 0 0 1-4-.9L3.5 20.5l1.4-4.6A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18M6.5 21V11M11.5 21V5M16.5 21v-8M21 21v-4"/></symbol>
-  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M20.5 16.5L15.5 11 6 20"/></symbol>
-  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7h18v3.5H3zM4.8 10.5V19a1 1 0 0 0 1 1h12.4a1 1 0 0 0 1-1v-8.5M10 14h4"/></symbol>
-  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1.5 14h5M9.5 8h5M17.5 16h5"/></symbol>
-</defs></svg>
 
 <div class="shell">
 
 <nav>
   <div class="navgroup">Đăng bài</div>
-  <button class="on" data-t="flow"><svg class="ic"><use href="#i-flow"/></svg>Quy trình</button>
-  <button data-t="soan"><svg class="ic"><use href="#i-pencil"/></svg>Soạn tay</button>
-  <button data-t="compose"><svg class="ic"><use href="#i-send"/></svg>Đăng nhanh</button>
+  <button class="on" data-t="flow"><svg class="ico"><use href="#i-flow"/></svg>Quy trình</button>
+  <button data-t="soan"><svg class="ico"><use href="#i-pencil"/></svg>Soạn tay</button>
+  <button data-t="compose"><svg class="ico"><use href="#i-bolt"/></svg>Đăng nhanh</button>
 
   <div class="navgroup">Page</div>
-  <button data-t="posts"><svg class="ic"><use href="#i-doc"/></svg>Bài đã đăng</button>
-  <button data-t="comments"><svg class="ic"><use href="#i-chat"/></svg>Comment</button>
-  <button data-t="sosanh"><svg class="ic"><use href="#i-chart"/></svg>Số liệu</button>
+  <button data-t="bangdo"><svg class="ico"><use href="#i-pulse"/></svg>Dashboard</button>
+  <button data-t="posts"><svg class="ico"><use href="#i-list"/></svg>Bài đã đăng</button>
+  <button data-t="comments"><svg class="ico"><use href="#i-chat"/></svg>Comment</button>
+  <button data-t="sosanh"><svg class="ico"><use href="#i-chart"/></svg>Số liệu</button>
 
   <div class="navgroup">Tư liệu</div>
-  <button data-t="media"><svg class="ic"><use href="#i-image"/></svg>Media</button>
-  <button data-t="luutru"><svg class="ic"><use href="#i-box"/></svg>Lưu trữ</button>
+  <button data-t="media"><svg class="ico"><use href="#i-image"/></svg>Media</button>
+  <button data-t="luutru"><svg class="ico"><use href="#i-archive"/></svg>Lưu trữ</button>
 
   <div class="navgroup">Hệ thống</div>
-  <button data-t="state"><svg class="ic"><use href="#i-pulse"/></svg>Trạng thái</button>
-  <button data-t="cauhinh"><svg class="ic"><use href="#i-sliders"/></svg>Cấu hình</button>
+  <button data-t="state"><svg class="ico"><use href="#i-gauge"/></svg>Trạng thái</button>
+  <button data-t="cauhinh"><svg class="ico"><use href="#i-sliders"/></svg>Cấu hình</button>
 </nav>
 
 <main>
@@ -367,10 +480,16 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 </section>
 
 <section id="s-state">
+  <div id="stateWarn"></div>
   <div class="grid" id="stateCards"></div>
   <div class="card" style="margin-top:14px">
     <h3>Tiến độ trụ nội dung (chu kỳ 20 bài)</h3>
     <div id="pillars"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Quản lý page</h3>
+    <div id="kgQuanLy" class="muted">…</div>
+    <div id="kgRac"></div>
   </div>
   <div class="grid" style="margin-top:14px">
     <div class="card"><h3>Số liệu 28 ngày</h3><div id="insights" class="muted">đang tải…</div></div>
@@ -428,6 +547,36 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
   </div>
 </section>
 
+<section id="s-bangdo">
+  <div class="dbhead">
+    <div>
+      <h2 class="pgt">Dashboard</h2>
+      <div class="muted" id="dbSub">…</div>
+    </div>
+    <button class="ghost" id="dbDo"><svg class="ico"><use href="#i-refresh"/></svg>Đo lại</button>
+  </div>
+
+  <div class="tiles" id="dbTiles"></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="cfghd"><h3>Tăng trưởng lượt xem</h3><span class="muted" id="dbLineNote"></span></div>
+    <div class="chartwrap"><div id="dbLine"></div><div class="tip" id="dbTip"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="cfghd"><h3>Lượt xem theo bài</h3><span class="muted" id="dbBarNote"></span></div>
+    <div class="chartwrap"><div id="dbBar"></div><div class="tip" id="dbTip2"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="cfghd">
+      <h3>Bảng số liệu</h3>
+      <button class="ghost" id="dbToggleTable">Ẩn / hiện</button>
+    </div>
+    <div id="dbTable" style="overflow-x:auto"></div>
+  </div>
+</section>
+
 <section id="s-posts">
   <div class="spread" style="margin:0 0 12px">
     <button class="ghost" id="pReload">Tải bài</button>
@@ -474,6 +623,15 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
       <span class="muted" id="ssNote"></span>
     </div>
   </div>
+  <div class="card" style="margin-bottom:14px">
+    <h3>Diễn biến theo ngày tuổi của bài</h3>
+    <div class="muted" style="margin-bottom:10px">
+      Mỗi lần bấm <b>Tải số liệu</b> là một lần đo, ghi thêm vào
+      <span class="mono">posts/so-lieu.jsonl</span> (chỉ ghi thêm, không sửa dòng cũ).
+      Trục ngang là <b>số ngày kể từ lúc đăng</b> — nhờ vậy so được bài này với bài kia ở cùng độ tuổi.
+    </div>
+    <div id="ssChart"><span class="muted">đang đọc…</span></div>
+  </div>
   <div id="ssBox"></div>
 </section>
 
@@ -484,8 +642,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 <section id="s-cauhinh">
   <div class="card" style="margin-bottom:14px">
     <h3>Kết nối Facebook</h3>
-    <div class="muted">Lưu vào <span class="mono">mcp/.env</span> — dùng chung cho giao diện này và MCP trong Claude.
-      Không cần khởi động lại server.</div>
+    <div class="muted">Lưu vào <span class="mono" id="cfEnvPath">khong-gian/…/.env</span> — dùng chung cho
+      giao diện này và MCP trong Claude. Không cần khởi động lại server.</div>
 
     <label for="cfPageId">FB_PAGE_ID</label>
     <input type="text" id="cfPageId" placeholder="ví dụ 662001610325359" autocomplete="off" spellcheck="false">
@@ -499,13 +657,17 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
     <div class="muted" style="margin-top:5px">
       Đang lưu: <span class="mono" id="cfMask">—</span> <span id="cfLive"></span><br>
       Dán USER token hay PAGE token đều được — hệ thống tự đổi sang page token của FB_PAGE_ID.
-      Lấy token: <span class="mono">bash mcp/lay-token.sh</span> · hướng dẫn ở <span class="mono">mcp/HUONG-DAN-MCP.md</span>
+      Không có sẵn token? Dùng thẻ <b>Đổi token ngắn hạn</b> ngay bên dưới — không cần chạy lệnh.
     </div>
 
     <div class="spread">
       <button class="act" id="cfSave">Lưu &amp; kiểm tra kết nối</button>
       <button class="ghost" id="cfReload" type="button">Đọc lại</button>
       <span class="muted" id="cfNote"></span>
+    </div>
+    <div class="permrow">
+      <span class="permlbl">Quyền</span>
+      <div class="quyen" id="cfQuyen"></div>
     </div>
     <div id="cfResult"></div>
   </div>
@@ -521,19 +683,28 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 
     <label for="cfAppSecret">APP_SECRET</label>
     <input type="password" id="cfAppSecret" placeholder="bấm Show ở Settings → Basic để copy" autocomplete="off" spellcheck="false">
-    <div class="muted" style="margin-top:5px">Cả hai lấy ở developers.facebook.com/apps → app của bạn → Settings → Basic.
+    <div class="muted" style="margin-top:5px">
+      <a class="lnk" href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">
+        <svg class="ico"><use href="#i-send"/></svg>App Dashboard → Settings → Basic</a><br>
       <b>App secret chỉ đi qua bộ nhớ, không ghi vào file nào.</b></div>
 
     <label for="cfShort">Token ngắn hạn</label>
     <input type="password" id="cfShort" placeholder="User Token từ Graph Explorer" autocomplete="off" spellcheck="false">
-    <div class="muted" style="margin-top:5px">developers.facebook.com/tools/explorer → chọn app → User Token →
-      cấp đủ quyền (<span class="mono">pages_show_list, pages_read_engagement, pages_manage_posts</span>…) → Generate.</div>
+    <div class="muted" style="margin-top:5px">
+      <a class="lnk" href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer">
+        <svg class="ico"><use href="#i-send"/></svg>Graph API Explorer</a>
+      → chọn app → <b>User Token</b> → tick đủ 6 quyền ở thẻ trên → Generate.</div>
 
     <div class="spread">
       <button class="act" id="cfSwap">Đổi &amp; lưu token vĩnh viễn</button>
       <span class="muted" id="cfSwapNote"></span>
     </div>
     <div id="cfSwapResult"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h3>Liên kết</h3>
+    <div id="cfLinks" class="linklist"></div>
   </div>
 
   <div class="card">
@@ -543,7 +714,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
         — giao diện không bị rơi vào trạng thái hỏng.<br>
       • Token <b>không bao giờ</b> được trả về trình duyệt: ô trên chỉ hiện phần che.
         Muốn đổi thì dán token mới, để trống thì giữ nguyên token cũ.<br>
-      • <span class="mono">mcp/.env</span> nằm trong <span class="mono">.gitignore</span> và được ghi với quyền
+      • <span class="mono">khong-gian/&lt;page&gt;/.env</span> nằm trong <span class="mono">.gitignore</span> và được ghi với quyền
         <span class="mono">600</span> (chỉ chủ máy đọc được).<br>
       • Chế độ THỬ / ĐĂNG THẬT là <span class="mono">FB_DRY_RUN</span> — đổi bằng nút ở góc trên phải, không đổi ở đây.
     </div>
@@ -551,7 +722,6 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 </section>
 
 </main>
-
 </div><!-- /.shell -->
 <div class="toast" id="toast"></div>
 
@@ -586,7 +756,11 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   if (b.dataset.t === "sosanh") loadSoSanh();
   if (b.dataset.t === "soan") loadSoan();
   if (b.dataset.t === "luutru") loadLuuTru();
+  if (b.dataset.t === "state") renderQuanLy();
   if (b.dataset.t === "cauhinh") loadCauHinh();
+  if (b.dataset.t === "bangdo") loadBangDo();
+  if (b.dataset.t === "cauhinh") loadCauHinh();
+  if (b.dataset.t === "bangdo") loadBangDo();
 });
 
 // ---- upload ----
@@ -857,91 +1031,168 @@ async function dangFile(i) {
 
 // ---- cấu hình FB_PAGE_ID / token ----
 async function loadCauHinh() {
-  try {
-    const c = await api("/api/cau_hinh");
-    $("#cfPageId").value = c.FB_PAGE_ID || "";
-    $("#cfMask").textContent = c.co_token
-      ? c.token_che + " (" + c.do_dai_token + " ký tự)"
-      : "chưa có token";
-    $("#cfLive").innerHTML = c.co_token ? "<span class='muted'>· đang kiểm…</span>" : "";
-    if (c.co_token) kiemTraToken();
-  } catch (e) { $("#cfNote").textContent = e.message; }
+  const t = await api("/api/token");
+  $("#cfEnvPath").textContent = t.env_file;
+  $("#cfPageId").value = t.page_id || "";
+  $("#cfMask").textContent = t.token_che || "chưa có token";
+  const loi = STATE?.fb?.loi || "";
+  const hetHan = /expired|hết hạn|code 190/i.test(loi);
+  $("#cfLive").innerHTML = !t.co_token ? "<span class='pill bad'>chưa có</span>"
+    : hetHan ? "<span class='pill bad'>hết hạn</span>"
+    : STATE?.fb?.page ? "<span class='pill ok'>đang dùng được</span>" : "";
+
+  const co = STATE?.fb?.quyen_user_token || null;
+  $("#cfQuyen").innerHTML = QUYEN.map((q) =>
+    "<span class='" + (co ? (co.includes(q) ? "co" : "thieu") : "") + "'>" + esc(q) + "</span>").join("") +
+    (co ? "" : "<span class='muted' style='font-size:12px;padding:4px 2px'>bấm Lưu để đọc quyền</span>");
+  $("#cfLinks").innerHTML = LINKS.map(([ten, url]) =>
+    "<a href='" + esc(url) + "' target='_blank' rel='noreferrer'>" +
+    "<svg class='ico'><use href='#i-send'/></svg>" + esc(ten) + "</a>").join("");
 }
 
-// Gọi thử /me để biết token còn sống — không cần app secret.
-async function kiemTraToken() {
+$("#cfEye").onclick = () => {
+  const i = $("#cfToken"); const an = i.type === "password";
+  i.type = an ? "text" : "password"; $("#cfEye").textContent = an ? "Ẩn" : "Hiện";
+};
+$("#cfReload").onclick = async () => { STATE = await api("/api/state"); await loadCauHinh(); toast("Đã đọc lại."); };
+
+$("#cfSave").onclick = async () => {
+  const page_id = $("#cfPageId").value.trim();
+  const token = $("#cfToken").value.trim();
+  if (!page_id && !token) return toast("Không có gì để đổi.");
+  $("#cfSave").disabled = true; $("#cfNote").textContent = "đang gọi thử Graph API…";
   try {
-    const t = await api("/api/token_trangthai");
-    const han = t.han === "0" ? "vĩnh viễn" : t.han ? "hết hạn " + fmtDate(new Date(Number(t.han) * 1000).toISOString()) : "hạn không rõ";
-    $("#cfLive").innerHTML = t.song
-      ? "<span class='pill ok'>còn dùng được</span> <span class='muted'>· " + esc(han) +
-        (t.ngay_lay ? " · lấy ngày " + esc(t.ngay_lay) : "") + (t.chu_the ? " · " + esc(t.chu_the) : "") + "</span>"
-      : "<span class='pill bad'>không dùng được</span> <span class='muted'>· " + esc(t.ly_do || "") + "</span>";
-  } catch (e) { $("#cfLive").innerHTML = "<span class='muted'>· " + esc(e.message) + "</span>"; }
-}
+    const r = await api("/api/luu_cau_hinh", { page_id, token });
+    $("#cfToken").value = "";
+    $("#cfResult").innerHTML = r.page
+      ? "<div class='clean'>Kết nối được — " + esc(r.page.name) + " · " + esc(r.page.category) +
+        " · " + r.page.followers_count + " follower</div>"
+      : "<div class='violation'>" + esc(r.ly_do || "không đổi gì") + "</div>";
+    $("#cfNote").textContent = "";
+    STATE = await api("/api/state"); await loadCauHinh(); await loadState(); await loadKhongGian();
+    toast(r.da_luu ? "Đã lưu." : "Không đổi gì.");
+  } catch (e) {
+    $("#cfResult").innerHTML = "<div class='violation'><b>Đã hoàn tác</b><br>" + esc(e.message) + "</div>";
+    $("#cfNote").textContent = "";
+    STATE = await api("/api/state"); await loadCauHinh();
+  }
+  $("#cfSave").disabled = false;
+};
 
 $("#cfSwap").onclick = async () => {
-  const body = {
-    app_id: $("#cfAppId").value.trim(),
-    app_secret: $("#cfAppSecret").value.trim(),
-    token_ngan_han: $("#cfShort").value.trim(),
-    page_id: $("#cfPageId").value.trim(),
-  };
-  if (!body.app_id || !body.app_secret || !body.token_ngan_han) return toast("Điền đủ APP_ID, APP_SECRET và token ngắn hạn.");
-  const btn = $("#cfSwap");
-  btn.disabled = true; $("#cfSwapResult").innerHTML = "";
-  $("#cfSwapNote").textContent = "đang đổi: token dài hạn → page token…";
+  const b = { app_id: $("#cfAppId").value.trim(), app_secret: $("#cfAppSecret").value.trim(),
+              short_token: $("#cfShort").value.trim() };
+  if (!b.app_id || !b.app_secret || !b.short_token) return toast("Cần đủ APP_ID, APP_SECRET và token ngắn hạn.");
+  $("#cfSwap").disabled = true; $("#cfSwapNote").textContent = "đang đổi… (3 lượt gọi Facebook)";
   try {
-    const r = await api("/api/doi_token", body);
-    // Xong là bỏ ngay app secret và token ngắn hạn khỏi ô nhập.
+    const r = await api("/api/doi_token", b);
     $("#cfAppSecret").value = ""; $("#cfShort").value = "";
-    const p = r.page || {};
-    $("#cfSwapResult").innerHTML = "<div class='clean'>Xong. Page: <b>" + esc(p.name || "?") + "</b> · " +
-      "hạn dùng: <b>" + esc(r.han_dung) + "</b>" +
-      (r.quyen ? "<br><span class='mono'>" + esc(r.quyen.join(" · ")) + "</span>" : "") + "</div>" +
-      (r.vinh_vien ? "" : "<div class='violation'>Token này VẪN CÓ ngày hết hạn — nghĩa là token bạn dán vào là token ngắn hạn chưa đổi được, hoặc app thiếu quyền. Kiểm lại rồi làm lại.</div>");
-    toast(r.vinh_vien ? "Đã lưu page token vĩnh viễn." : "Đã lưu token, nhưng nó vẫn có hạn — xem cảnh báo.");
-    await loadCauHinh(); await loadState();
-  } catch (e) {
-    $("#cfSwapResult").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>";
-  } finally {
-    btn.disabled = false; $("#cfSwapNote").textContent = "";
-  }
+    $("#cfSwapResult").innerHTML = "<div class='clean'><b>Xong</b> — page " + esc(r.page) +
+      "<br>Hạn dùng: <b>" + esc(r.han_dung) + "</b>" +
+      (r.han_dung === "KHÔNG HẾT HẠN" ? "" : " — chưa vĩnh viễn, kiểm lại APP_SECRET") + "</div>";
+    STATE = await api("/api/state"); await loadCauHinh(); await loadState(); await loadKhongGian();
+    toast("Đã lưu token vĩnh viễn.");
+  } catch (e) { $("#cfSwapResult").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+  $("#cfSwapNote").textContent = ""; $("#cfSwap").disabled = false;
 };
-$("#cfEye").onclick = () => {
-  const i = $("#cfToken"), an = i.type === "password";
-  i.type = an ? "text" : "password";
-  $("#cfEye").textContent = an ? "Ẩn" : "Hiện";
+
+// ---- không gian (page) ----
+async function loadKhongGian() {
+  const r = await api("/api/khong_gian");
+  const cur = (r.danh_sach || []).find((k) => k.dang_chon);
+  if (cur) { $("#hTen").textContent = cur.ten; $("#hAva").textContent = (cur.ten || "?").trim()[0].toUpperCase(); }
+  $("#kgSel").innerHTML = (r.danh_sach || []).map((k) =>
+    "<option value='" + esc(k.slug) + "'" + (k.dang_chon ? " selected" : "") + ">" +
+    esc(k.ten) + (k.co_token ? "" : " (chưa có token)") + "</option>").join("");
+  return r;
+}
+$("#kgSel").onchange = async () => {
+  const slug = $("#kgSel").value;
+  await api("/api/chon_khong_gian", { slug });
+  const r = await loadKhongGian();            // nạp lại tên + avatar + dropdown
+  const cur = (r.danh_sach || []).find((k) => k.dang_chon);
+  toast("Đã chuyển sang " + (cur?.ten || slug));
+  await loadState(); await loadFlow(); await loadSoan(); renderMedia();
+  renderQuanLy().catch(() => {});
+  for (const id of ["#ltBox", "#ssBox"]) if ($(id)) $(id).innerHTML = "";
 };
-$("#cfReload").onclick = () => { $("#cfResult").innerHTML = ""; loadCauHinh(); };
-$("#cfSave").onclick = async () => {
-  const page_id = $("#cfPageId").value.trim(), token = $("#cfToken").value.trim();
-  if (!page_id && !token) return toast("Chưa điền gì để lưu.");
-  const btn = $("#cfSave");
-  btn.disabled = true; $("#cfNote").textContent = "đang gọi thử Facebook…"; $("#cfResult").innerHTML = "";
+$("#kgNew").onclick = async () => {
+  const ten = prompt("Tên page (ví dụ: Quán Cà Phê Nhà Mình):"); if (!ten) return;
+  const slug = prompt("Slug (chữ thường, số, gạch ngang):", ten.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
+  if (!slug) return;
+  const page_id = prompt("Facebook Page ID (bỏ trống nếu chưa có):") || "";
+  const chep = confirm("Sao chép bộ luật + persona từ page đang chọn làm điểm khởi đầu?\n\nOK = có, Cancel = tạo trống.");
   try {
-    const r = await api("/api/cau_hinh", { page_id, token });
-    const p = r.page || {};
-    $("#cfToken").value = "";
-    $("#cfToken").type = "password"; $("#cfEye").textContent = "Hiện";
-    $("#cfResult").innerHTML = "<div class='clean'>Kết nối được. Page: <b>" + esc(p.name || "?") +
-      "</b> · <span class='mono'>" + esc(p.id || "") + "</span>" +
-      (p.category ? " · " + esc(p.category) : "") +
-      (p.fan_count != null ? " · " + p.fan_count + " người thích" : "") + "</div>";
-    toast("Đã lưu cấu hình.");
-    await loadCauHinh(); await loadState();
-  } catch (e) {
-    $("#cfResult").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>";
-  } finally {
-    btn.disabled = false; $("#cfNote").textContent = "";
-  }
+    const r = await api("/api/tao_khong_gian", { slug, ten, page_id, sao_chep_luat_tu: chep ? $("#kgSel").value : null });
+    toast("Đã tạo " + r.da_tao + (r.file_da_chep?.length ? " · chép " + r.file_da_chep.length + " file luật" : "") +
+      ". Điền token vào khong-gian/" + r.da_tao + "/.env");
+    await loadKhongGian();
+  } catch (e) { toast(esc(e.message)); }
 };
+
+async function renderQuanLy() {
+  const r = await api("/api/khong_gian");
+  $("#kgQuanLy").innerHTML = "<table><tr><th>Page</th><th>Page ID</th><th>Token</th><th>Chế độ</th><th></th></tr>" +
+    (r.danh_sach || []).map((k) =>
+      "<tr><td><b>" + esc(k.ten) + "</b>" + (k.dang_chon ? " <span class='pill ok'>đang mở</span>" : "") +
+      "<div class='mono muted' style='font-size:11px'>" + esc(k.slug) + "</div></td>" +
+      "<td class='mono'>" + esc(k.page_id || "—") + "</td>" +
+      "<td>" + (k.co_token ? "<span class='pill ok'>có</span>" : "<span class='pill warn'>chưa</span>") + "</td>" +
+      "<td>" + (k.dry_run ? "thử" : "<span style='color:var(--bad);font-weight:600'>đăng thật</span>") + "</td>" +
+      "<td style='text-align:right'>" + (k.dang_chon
+        ? "<span class='muted' style='font-size:12px'>chuyển page khác để xoá</span>"
+        : "<button class='iconbtn' title='Xoá page này' onclick=\"xoaKG('" + esc(k.slug) + "')\"><svg class='ico'><use href='#i-trash'/></svg></button>") +
+      "</td></tr>").join("") + "</table>";
+
+  const rac = r.thung_rac || [];
+  $("#kgRac").innerHTML = !rac.length ? "" :
+    "<div style='margin-top:16px'><h3 style='font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em'>" +
+    "Thùng rác · giữ 30 ngày rồi tự xoá hẳn</h3>" +
+    rac.map((x) => "<div class='row'><span>" +
+      "<span class='mono'>" + esc(x.slug) + "</span> " +
+      "<span class='muted'>" + x.so_file + " file · " + x.dung_luong_MB + " MB · xoá " + fmtDate(x.xoa_luc) + "</span></span>" +
+      "<span><span class='pill " + (x.con_lai_ngay < 7 ? "bad" : "warn") + "'>còn " + Math.ceil(x.con_lai_ngay) + " ngày</span> " +
+      "<button class='iconbtn' title='Lấy lại' onclick=\"phucHoi('" + esc(x.ten) + "')\"><svg class='ico'><use href='#i-undo'/></svg></button></span></div>").join("") +
+    (r.vua_xoa_han ? "<div class='muted' style='margin-top:8px;font-size:12px'>Vừa tự xoá hẳn " + r.vua_xoa_han.length + " mục quá 30 ngày.</div>" : "") +
+    "</div>";
+}
+
+async function xoaKG(slug) {
+  const t = await api("/api/thong_ke_kg?slug=" + encodeURIComponent(slug));
+  const m = t.se_mat;
+  const canh_bao =
+    "XOÁ PAGE \"" + t.ten + "\" ?\n\n" +
+    "Sẽ mất:\n" +
+    "  • " + m.bai_da_luu_tru + " bài trong kho lưu trữ\n" +
+    "  • " + m.media_da_dung + " media đã dùng + " + m.media_cho_dang + " media chờ đăng\n" +
+    "  • " + m.ban_nhap + " bản nháp\n" +
+    "  • " + m.file_luat_persona + " file luật & persona\n" +
+    "  • tổng " + m.tong_file + " file, " + m.dung_luong_MB + " MB" +
+    (m.co_token ? "\n  • token của page " + m.page_id : "") +
+    "\n\nThư mục sẽ vào thùng rác, GIỮ 30 NGÀY rồi tự xoá hẳn.\n" +
+    "Trong 30 ngày đó vẫn lấy lại được.\n\n" +
+    "Gõ đúng \"" + slug + "\" để xác nhận:";
+  const nhap = prompt(canh_bao);
+  if (nhap !== slug) return toast(nhap == null ? "Đã huỷ." : "Gõ không đúng — không xoá gì.");
+  try {
+    const r = await api("/api/xoa_khong_gian", { slug, confirm: slug });
+    toast("Đã chuyển \"" + slug + "\" vào thùng rác. Tự xoá hẳn sau " + r.tu_xoa_han_sau + ".");
+    await loadKhongGian(); await renderQuanLy();
+  } catch (e) { toast(esc(e.message)); }
+}
+async function phucHoi(ten) {
+  try { const r = await api("/api/phuc_hoi", { ten }); toast("Đã lấy lại " + r.da_phuc_hoi + ".");
+    await loadKhongGian(); await renderQuanLy();
+  } catch (e) { toast(esc(e.message)); }
+}
 
 // ---- trạng thái ----
 function renderMode() {
   const btn = $("#modeBtn");
   btn.className = "mode " + (DRY ? "test" : "live");
   $("#modeTxt").textContent = DRY ? "Chế độ THỬ" : "ĐANG ĐĂNG THẬT";
+  $("#modeIco").innerHTML = "<use href='" + (DRY ? "#i-shield" : "#i-live") + "'/>";
   $("#cModeNote").textContent = DRY ? "đang ở chế độ thử — sẽ không có gì lên page" : "mọi lệnh đăng sẽ lên page thật";
   const go = $("#cGo");
   go.classList.toggle("danger", !DRY);
@@ -957,15 +1208,29 @@ $("#modeBtn").onclick = async () => {
 async function loadState() {
   const s = await api("/api/state"); STATE = s; DRY = !!s.fb?.DRY_RUN; renderMode();
   const p = s.fb?.page;
+  const kgHienTai = $("#kgSel").value || "?";
+  const chuaToken = /chưa có token|FB_PAGE_ACCESS_TOKEN/i.test(s.fb?.loi || "");
   $("#pageSub").innerHTML = p
     ? esc(p.category) + " · " + p.followers_count + " follower · <span class='mono'>" + esc(p.id) + "</span>"
-    : "<span style='color:var(--bad)'>" + esc(s.fb?.loi || "không đọc được page") + "</span>";
+    : chuaToken
+      ? "<span class='pill warn'>chưa có token</span> <span class='muted'>điền vào <span class='mono'>khong-gian/" +
+        esc(kgHienTai) + "/.env</span> rồi bấm tải lại</span>"
+      : "<span style='color:var(--bad)'>" + esc(s.fb?.loi || "không đọc được page") + "</span>";
 
   const kn = s.fb?.kha_nang || {};
   const cap = (label, v) => {
     const okv = v === true, txt = v === true ? "OK" : v === false ? "chặn" : String(v);
     return "<div class='row'><span class='k'>" + label + "</span><span class='pill " + (okv ? "ok" : v === false ? "bad" : "") + "'>" + esc(txt) + "</span></div>";
   };
+  const thieu = s.local?.thieu_file || [];
+  const canhBaoKG = thieu.length
+    ? "<div class='violation' style='margin-bottom:14px'><b>Không gian này chưa sẵn sàng</b><br>" +
+      "Thiếu " + thieu.length + " file nền: <span class='mono'>" + thieu.map(esc).join("</span>, <span class='mono'>") + "</span>" +
+      "<div class='muted' style='margin-top:6px'>Không có bộ luật thì lint và checklist không hoạt động. " +
+      "Tạo không gian bằng nút <b>+</b> ở đầu trang (có tuỳ chọn sao chép luật từ page khác), " +
+      "hoặc copy tay các file này vào <span class='mono'>khong-gian/" + esc($("#kgSel").value || "?") + "/</span></div></div>"
+    : "";
+  $("#stateWarn") && ($("#stateWarn").innerHTML = canhBaoKG);
   $("#stateCards").innerHTML =
     "<div class='card'><h3>Kết nối API</h3>" +
       cap("Đọc thông tin page", kn.doc_page) + cap("Đọc bài đã đăng", kn.doc_bai) +
@@ -999,7 +1264,7 @@ async function loadState() {
     "<label class='chk'><input type='checkbox' class='ck' data-i='" + i + "'><span>" + esc(c) + "</span></label>").join("");
   document.querySelectorAll(".ck").forEach((c) => c.onchange = refreshGo);
 
-  fillMedia(); refreshGo();
+  fillMedia(); refreshGo(); renderQuanLy().catch(() => {});
   api("/api/insights").then((r) => {
     $("#insights").innerHTML = (r.so_lieu || []).length
       ? (r.so_lieu.map((m) => "<div class='row'><span class='k'>" + esc(m.mo_ta || m.chi_so) + "</span><b>" + esc(m.gia_tri) + "</b></div>").join("") +
@@ -1284,7 +1549,66 @@ $("#ltSinh").onclick = async () => {
 };
 
 // ---- số liệu ----
+// --- biểu đồ chuỗi thời gian (SVG tự vẽ, không dùng thư viện) ---
+const MAU_DUONG = ["#1877f2", "#e41e3f", "#31a24c", "#8a3ffc", "#b26a00", "#0aa5c2"];
+
+function veBieuDo(bai) {
+  const W = 720, H = 260, L = 48, R = 30, T = 14, B = 34;  // R rộng để nhãn ngày cuối không bị cắt
+  const co = bai.filter((b) => b.diem.length >= 2 && b.diem.some((d) => d.ngay_tuoi != null)).slice(0, MAU_DUONG.length);
+  if (!co.length) return null;
+  const val = (d) => d.xem ?? d.tuong_tac ?? 0;
+  const xmax = Math.max(1, ...co.flatMap((b) => b.diem.map((d) => d.ngay_tuoi || 0)));
+  const ymax = Math.max(1, ...co.flatMap((b) => b.diem.map(val)));
+  const px = (v) => L + (v / xmax) * (W - L - R);
+  const py = (v) => H - B - (v / ymax) * (H - B - T);
+  const moc = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(ymax * f));
+
+  let g = "";
+  for (const m of [...new Set(moc)]) {
+    g += "<line x1='" + L + "' y1='" + py(m) + "' x2='" + (W - R) + "' y2='" + py(m) +
+      "' stroke='var(--line)' stroke-width='1'/>" +
+      "<text x='" + (L - 7) + "' y='" + (py(m) + 4) + "' text-anchor='end' font-size='11' fill='var(--dim)'>" + m + "</text>";
+  }
+  const buoc = xmax <= 7 ? 1 : Math.ceil(xmax / 7);
+  for (let d = 0; d <= xmax + 0.001; d += buoc) {
+    g += "<text x='" + px(d) + "' y='" + (H - B + 18) + "' text-anchor='middle' font-size='11' fill='var(--dim)'>" +
+      (d === 0 ? "lúc đăng" : "ngày " + Math.round(d)) + "</text>";
+  }
+  co.forEach((b, i) => {
+    const mau = MAU_DUONG[i];
+    const pts = b.diem.filter((d) => d.ngay_tuoi != null).map((d) => px(d.ngay_tuoi) + "," + py(val(d))).join(" ");
+    g += "<polyline points='" + pts + "' fill='none' stroke='" + mau + "' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>";
+    b.diem.filter((d) => d.ngay_tuoi != null).forEach((d) => {
+      g += "<circle cx='" + px(d.ngay_tuoi) + "' cy='" + py(val(d)) + "' r='3.5' fill='" + mau + "'><title>" +
+        esc(fmtDate(d.luc)) + " · " + val(d) + "</title></circle>";
+    });
+  });
+  const chuThich = co.map((b, i) =>
+    "<span class='pill' style='border-color:" + MAU_DUONG[i] + "'>" +
+    "<span style='width:8px;height:8px;border-radius:9px;background:" + MAU_DUONG[i] + ";display:inline-block'></span>" +
+    esc(b.loai || "bài") + " " + esc((b.ngay_dang || "").slice(0, 10)) + "</span>").join(" ");
+
+  return "<div style='overflow-x:auto'><svg viewBox='0 0 " + W + " " + H + "' style='width:100%;min-width:520px;height:auto'>" +
+    g + "<line x1='" + L + "' y1='" + (H - B) + "' x2='" + (W - R) + "' y2='" + (H - B) + "' stroke='var(--line)'/></svg></div>" +
+    "<div class='spread' style='margin-top:4px'>" + chuThich + "</div>";
+}
+
+async function loadChuoi() {
+  try {
+    const r = await api("/api/so_lieu_chuoi");
+    const bai = r.bai || [];
+    const svg = veBieuDo(bai);
+    if (svg) { $("#ssChart").innerHTML = svg; return; }
+    const lanDo = r.tong_lan_do || 0;
+    $("#ssChart").innerHTML = "<div class='muted'>" + (lanDo === 0
+      ? "Chưa có lần đo nào. Bấm <b>Tải số liệu</b> ở trên — mỗi lần bấm ghi lại số liệu tại thời điểm đó."
+      : "Đã có " + lanDo + " lần đo nhưng chưa bài nào đủ <b>2 mốc thời gian khác nhau</b> để vẽ đường. " +
+        "Quay lại tab này vào ngày mai là có đường đầu tiên.") + "</div>";
+  } catch (e) { $("#ssChart").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+}
+
 async function loadSoSanh() {
+  loadChuoi();
   $("#ssBox").innerHTML = "<span class='muted'>đang lấy số liệu từng bài, hơi lâu…</span>";
   $("#ssNote").textContent = "";
   try {
@@ -1306,6 +1630,8 @@ async function loadSoSanh() {
       }).join("") + "</table></div>" +
       "<div class='muted' style='margin-top:10px;font-size:12px'>Meta đã bỏ metric reach theo bài " +
       "(<span class='mono'>post_impressions_unique</span>), nên cột reach không còn. Lượt xem là số liệu thay thế gần nhất.</div></div>";
+    if (r.chuoi_thoi_gian?.da_ghi) $("#ssNote").textContent = bai.length + " bài · ghi thêm " + r.chuoi_thoi_gian.da_ghi + " mốc đo";
+    loadChuoi();   // vừa đo xong -> vẽ lại
   } catch (e) { $("#ssBox").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
 }
 $("#ssReload").onclick = loadSoSanh;
@@ -1328,7 +1654,7 @@ function renderMedia() {
 }
 
 $("#reload").onclick = async () => { await loadState(); renderMedia(); toast("Đã tải lại."); };
-(async () => { await loadState(); renderMedia(); await loadFlow(); await loadSoan(); })();
+(async () => { await loadKhongGian(); await loadState(); renderMedia(); await loadFlow(); await loadSoan(); })();
 </script>
 </body>
 </html>

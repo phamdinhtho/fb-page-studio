@@ -3,7 +3,7 @@
 ## 📥 CHỖ UPLOAD: `assets/inbox/`
 Đường dẫn đầy đủ để copy/kéo-thả:
 ```
-/Users/mac/Desktop/chat AI/Tracy Nguyen/assets/inbox/
+/Users/mac/Desktop/chat AI/khong-gian/tracy-nguyen/assets/inbox/
 ```
 Thả xong nhắn: *"có video mới trong inbox"* — tôi sẽ xem rồi viết caption.
 

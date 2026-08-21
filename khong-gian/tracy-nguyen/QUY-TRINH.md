@@ -1,6 +1,6 @@
 # QUY TRÌNH CHUẨN — từ file thô tới bài đã đăng
 
-Mở bảng điều khiển: `bash dashboard/start.sh` → http://127.0.0.1:8787 → tab **Quy trình**
+Mở bảng điều khiển: `bash core/dashboard/start.sh` → http://127.0.0.1:8787 → tab **Quy trình**
 
 ```
 1. THẢ FILE          bạn      →  assets/inbox/
@@ -40,7 +40,7 @@ Hệ thống tự làm:
 
 ### Cách 2: copy tay vào folder
 ```
-/Users/mac/Desktop/chat AI/Tracy Nguyen/assets/inbox/
+/Users/mac/Desktop/chat AI/khong-gian/tracy-nguyen/assets/inbox/
 ```
 Cách này giữ được `kMDItemWhereFroms`, nên máy tự phát hiện file tải từ web.
 Kèm file `.txt` cùng tên để ghi bối cảnh thật → caption ít bịa hơn.
@@ -156,8 +156,8 @@ Ba ô cần điền trước khi bấm đăng: **trụ nội dung**, **chi tiế
 
 ## Sau khi sửa luật
 ```bash
-node mcp/test-lint.mjs                 # 24 test
-bash dashboard/start.sh                # bắt buộc khởi động lại, Node cache module
+node core/test-lint.mjs                 # 24 test
+bash core/dashboard/start.sh                # bắt buộc khởi động lại, Node cache module
 ```
 
 _Cập nhật: 2026-08-19_

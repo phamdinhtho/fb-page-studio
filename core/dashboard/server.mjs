@@ -7,16 +7,29 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { lintCaption } from "../mcp/lib/core.mjs";
-import * as A from "../mcp/lib/actions.mjs";
-import * as P from "../mcp/lib/pipeline.mjs";
-import * as D from "../mcp/lib/drafts.mjs";
-import * as AR from "../mcp/lib/archive.mjs";
+import { lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
+import * as A from "../lib/actions.mjs";
+import * as P from "../lib/pipeline.mjs";
+import * as D from "../lib/drafts.mjs";
+import * as SL from "../lib/solieu.mjs";
+import * as AR from "../lib/archive.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
 
 const ROUTES = {
+  "GET /api/khong_gian": async () => dsKhongGian(),
+  "POST /api/chon_khong_gian": async (b) => chonKhongGian(b.slug),
+  "GET /api/token": async () => trangThaiToken(),
+  "POST /api/luu_cau_hinh": async (b) => luuCauHinh(b),
+  "POST /api/doi_token": async (b) => doiTokenVinhVien(b),
+  "POST /api/luu_env": async (b) => ghiEnv(b),
+  "GET /api/thong_ke_kg": async (_b, q) => thongKeKhongGian(q.get("slug")),
+  "GET /api/thung_rac": async () => ({ thung_rac: thungRac(), don: donThungRac({ thu: true }) }),
+  "POST /api/phuc_hoi": async (b) => phucHoiKhongGian(b.ten),
+  "POST /api/don_rac": async () => donThungRac(),
+  "POST /api/xoa_khong_gian": async (b) => xoaKhongGian(b.slug, b),
+  "POST /api/tao_khong_gian": async (b) => taoKhongGian(b.slug, b),
   "GET /api/state": async () => ({ fb: await A.check().catch((e) => ({ loi: e.message })), local: A.localState(), checklist: A.checklist() }),
   "GET /api/posts": async (_b, q) => A.listPosts(Number(q.get("limit") || 10)),
   "GET /api/comments": async (_b, q) => A.listComments({ post_id: q.get("post_id") || undefined }),
@@ -31,6 +44,7 @@ const ROUTES = {
   "POST /api/mo_finder": async (b) => D.moFinder(b.path),
   "GET /api/insights": async () => A.insights(),
   "GET /api/so_sanh": async (_b, q) => A.soSanh(Number(q.get("limit") || 25)),
+  "GET /api/so_lieu_chuoi": async () => SL.chuoi(),
   "GET /api/post_insights": async (_b, q) => A.postInsights(q.get("post_id")),
   "GET /api/reel_status": async (_b, q) => A.reelStatus(q.get("video_id")),
   "POST /api/lint": async (b) => {

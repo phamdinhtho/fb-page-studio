@@ -1,9 +1,14 @@
 # --- bí mật: TUYỆT ĐỐI không commit ---
-Tracy Nguyen/mcp/.env
-Tracy Nguyen/mcp/.env.bak.*
+# mỗi không gian có .env riêng chứa page token
+khong-gian/*/.env
+khong-gian/*/.env.bak.*
+**/.env
+**/.env.bak.*
+!core/env.example
 
 # --- thư viện ---
-Tracy Nguyen/mcp/node_modules/
+core/node_modules/
+**/node_modules/
 
 # --- rác hệ điều hành ---
 .DS_Store

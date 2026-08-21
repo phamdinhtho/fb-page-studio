@@ -54,7 +54,7 @@ Vẫn đang `FB_DRY_RUN=true` — chưa có gì lên page.
 
 Đã test thật với token bạn đưa. Hai phát hiện:
 
-**1. Page ID trong URL không phải Page ID thật.** Đã sửa trong `.env`:
+**1. Page ID trong URL không phải Page ID thật.** Đã sửa trong `khong-gian/<page>/.env`:
 | | |
 |---|---|
 | URL `profile.php?id=` | `61576307245881` ❌ không dùng được với Graph API |
@@ -79,7 +79,7 @@ bỏ được   : business_management (MCP này không dùng)
 2. Chọn đúng app đang dùng → **User or Page: User Token**
 3. Bấm **Add a Permission**, tick đủ 4 quyền còn thiếu ở trên (KHÔNG tick `pages_read_user_content` — scope này đã bị Meta bỏ)
 4. **Generate Access Token** → duyệt lại, nhớ **chọn page Tracy Nguyen** ở bước chọn page
-5. Copy token mới, dán vào `FB_PAGE_ACCESS_TOKEN` trong `.env` (server tự đổi sang page token)
+5. Copy token mới, dán vào `FB_PAGE_ACCESS_TOKEN` trong `khong-gian/<page>/.env` (server tự đổi sang page token)
 6. Nhắn tôi *"test lại fb_check"* — mong đợi `san_sang_dang_bai: true`
 
 Nên làm luôn bước đổi token dài hạn ở **Bước 2** bên dưới, nếu không cứ 1–2 tiếng lại phải lấy token mới.
@@ -156,7 +156,7 @@ generate). Xem mục *Nghịch lý quyền comment* bên dưới.
 
 **Cách nhanh:** chạy script làm sẵn, nó lo cả 2 bước + kiểm tra + ghi `.env`:
 ```bash
-bash mcp/lay-token.sh <APP_ID> <APP_SECRET> <TOKEN_NGAN_HAN>
+bash core/lay-token.sh <APP_ID> <APP_SECRET> <TOKEN_NGAN_HAN>
 ```
 App Secret chỉ dùng tại chỗ, không ghi vào file nào. Bản `.env` cũ được backup tự động.
 

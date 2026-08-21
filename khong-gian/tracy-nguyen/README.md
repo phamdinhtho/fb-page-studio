@@ -32,9 +32,9 @@ ngoài đời đang bị mạo danh. Nếu Tracy là một người thật cụ 
 | `posts/luu/` | **Nguồn sự thật** — mỗi bài một file, chỉ sửa ở đây |
 | `posts/_index.md` | Sổ tra cứu bài đã đăng *(tự sinh)* |
 | `assets/README.md` | Quy ước ảnh & video — **`assets/inbox/` là chỗ bạn thả file** |
-| `dashboard/` | **Bảng điều khiển:** `bash dashboard/start.sh` → http://127.0.0.1:8787 · tab **Cấu hình** để điền `FB_PAGE_ID` / token |
-| `mcp/HUONG-DAN-MCP.md` | Bật MCP để đăng bài / trả comment trực tiếp |
-| `mcp/test-lint.mjs` | Bộ test bộ luật lint — chạy sau mỗi lần sửa `00-RULES.md` |
+| `dashboard/` | **Bảng điều khiển:** `bash core/dashboard/start.sh` → http://127.0.0.1:8787 · tab **Cấu hình** để điền `FB_PAGE_ID` / token |
+| `core/HUONG-DAN-MCP.md` | Bật MCP để đăng bài / trả comment trực tiếp |
+| `core/test-lint.mjs` | Bộ test bộ luật lint — chạy sau mỗi lần sửa `00-RULES.md` |
 | `scripts/prep-media.sh` | Chuẩn hoá ảnh HEIC & cắt frame video trong inbox |
 
 > **Bốn file tự sinh** (`NHAT-KY`, `HO-SO-NHAN-VAT`, `HO-SO-QUAN`, `posts/_index`) đừng sửa tay —

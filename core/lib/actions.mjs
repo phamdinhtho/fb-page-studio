@@ -1,25 +1,27 @@
 // Toàn bộ hành động với Facebook Page. MCP server và dashboard đều gọi ở đây
 // -> luật lint và chốt an toàn giống nhau tuyệt đối.
 import fs from "node:fs";
+import * as SL from "./solieu.mjs";
+import { docTru } from "./archive.mjs";
 import path from "node:path";
-import { API, layToken, layPageId, need, pageToken, graph, isHardViolation, lintCaption, uploadForm, MCP_DIR, ROOT_DIR } from "./core.mjs";
+import { API, ghiFile, layToken, layPageId, need, pageToken, graph, isHardViolation, lintCaption, uploadForm, rootDir } from "./core.mjs";
 
-const ENV = path.join(MCP_DIR, ".env");
+const ENV = () => path.join(rootDir(), ".env");
 
 // DRY_RUN đọc lại từ .env mỗi lần -> bật/tắt từ giao diện có hiệu lực ngay
 export function isDryRun() {
   try {
-    const m = fs.readFileSync(ENV, "utf8").match(/^\s*FB_DRY_RUN\s*=\s*(.*)$/m);
+    const m = fs.readFileSync(ENV(), "utf8").match(/^\s*FB_DRY_RUN\s*=\s*(.*)$/m);
     return String(m?.[1] ?? "true").trim().replace(/["']/g, "").toLowerCase() !== "false";
   } catch { return true; }
 }
 export function setDryRun(on) {
-  let s = fs.readFileSync(ENV, "utf8");
+  let s = fs.readFileSync(ENV(), "utf8");
   // [ \t] chứ không phải \s — \s với cờ m sẽ ăn luôn dòng trắng phía trên.
   s = /^[ \t]*FB_DRY_RUN[ \t]*=/m.test(s)
     ? s.replace(/^[ \t]*FB_DRY_RUN[ \t]*=.*$/m, `FB_DRY_RUN=${on ? "true" : "false"}`)
     : s.trimEnd() + `\nFB_DRY_RUN=${on ? "true" : "false"}\n`;
-  fs.writeFileSync(ENV, s);
+  ghiFile(ENV(), s);
   return isDryRun();
 }
 
@@ -29,7 +31,7 @@ export function setDryRun(on) {
 function docEnv() {
   const o = {};
   try {
-    for (const line of fs.readFileSync(ENV, "utf8").split("\n")) {
+    for (const line of fs.readFileSync(ENV(), "utf8").split("\n")) {
       const g = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
       if (g) o[g[1]] = g[2].replace(/^["']|["']$/g, "").trim();
     }
@@ -39,14 +41,14 @@ function docEnv() {
 
 function ghiEnv(patch) {
   let s = "";
-  try { s = fs.readFileSync(ENV, "utf8"); } catch { /* tạo mới */ }
+  try { s = fs.readFileSync(ENV(), "utf8"); } catch { /* tạo mới */ }
   for (const [k, v] of Object.entries(patch)) {
     // [ \t] chứ không phải \s — \s với cờ m sẽ ăn luôn dòng trắng phía trên.
     const re = new RegExp(`^[ \\t]*${k}[ \\t]*=.*$`, "m");
     s = re.test(s) ? s.replace(re, `${k}=${v}`) : s.trimEnd() + `\n${k}=${v}\n`;
   }
   if (!s.endsWith("\n")) s += "\n";
-  fs.writeFileSync(ENV, s, { mode: 0o600 });
+  ghiFile(ENV(), s, { mode: 0o600 });
 }
 
 // Chỉ trả về phần che của token — token thật không bao giờ ra khỏi máy chủ.
@@ -64,7 +66,7 @@ export function cauHinh() {
     token_che: cheToken(t),
     do_dai_token: t.length,
     DRY_RUN: isDryRun(),
-    duong_dan_env: ENV,
+    duong_dan_env: ENV(),
   };
 }
 
@@ -179,7 +181,7 @@ export async function doiTokenDaiHan({ app_id, app_secret, token_ngan_han, page_
   } catch { /* không đọc được hạn thì thôi, không chặn */ }
 
   // Sao lưu .env rồi ghi token mới
-  try { if (fs.existsSync(ENV)) fs.copyFileSync(ENV, `${ENV}.bak.${new Date().toISOString().replace(/[:.]/g, "-")}`); } catch { /* bỏ qua */ }
+  try { if (fs.existsSync(ENV())) fs.copyFileSync(ENV(), `${ENV()}.bak.${new Date().toISOString().replace(/[:.]/g, "-")}`); } catch { /* bỏ qua */ }
   ghiEnv({
     FB_PAGE_ID: pid,
     FB_PAGE_ACCESS_TOKEN: pageToken2,
@@ -387,11 +389,12 @@ export async function insights(period = "days_28") {
 
 // ---- Đọc dữ liệu cục bộ trong folder hồ sơ ----
 export function localState() {
-  const read = (rel) => { try { return fs.readFileSync(path.join(ROOT_DIR, rel), "utf8"); } catch { return ""; } };
+  const read = (rel) => { try { return fs.readFileSync(path.join(rootDir(), rel), "utf8"); } catch { return ""; } };
   const idx = read("posts/_index.md");
-  const tru = [...idx.matchAll(/^- (Trụ \d[^:]*): (\d+)\/(\d+)$/gm)].map((m) => ({ ten: m[1], da: +m[2], can: +m[3] }));
+  let tru = [...idx.matchAll(/^- (Trụ \d[^:]*): (\d+)\/(\d+)$/gm)].map((m) => ({ ten: m[1], da: +m[2], can: +m[3] }));
+  if (!tru.length) tru = Object.entries(docTru()).map(([ten, can]) => ({ ten, da: 0, can }));  // không gian mới chưa có sổ
   const listDir = (rel) => {
-    const dir = path.join(ROOT_DIR, rel);
+    const dir = path.join(rootDir(), rel);
     try {
       return fs.readdirSync(dir).filter((f) => !f.startsWith(".") && !/\.txt$/i.test(f)).map((f) => {
         const st = fs.statSync(path.join(dir, f));
@@ -408,15 +411,17 @@ export function localState() {
   const quan = [...read("05-story-timeline.md").matchAll(/^\| ([^|]+) \| ([^|]+) \| (\d{2}\/\d{2}\/\d{4}) \| ([^|]*) \|$/gm)]
     .map((m) => ({ quan: m[1].trim(), khu: m[2].trim(), ngay: m[3], dang: m[4].trim() }))
     .filter((q) => !q.quan.startsWith("*("));
+  const CAN_CO = ["00-RULES.md", "01-identity.md", "06-content-pillars.md", "08-post-templates.md"];
+  const thieu_file = CAN_CO.filter((f) => { try { return !fs.existsSync(path.join(rootDir(), f)) } catch { return true } });
   return {
-    tru, quan,
+    tru, quan, thieu_file,
     inbox: listDir("assets/inbox"), bank: listDir("assets/bank"), used: listDir("assets/used"),
     so_bai_da_ghi: [...idx.matchAll(/^\| \d{2}\/\d{2}\/\d{4} \|/gm)].length,
   };
 }
 
 export function checklist() {
-  const p = path.join(ROOT_DIR, "00-RULES.md");
+  const p = path.join(rootDir(), "00-RULES.md");
   try {
     const s = fs.readFileSync(p, "utf8");
     const block = s.slice(s.indexOf("## CHECKLIST TRƯỚC KHI ĐĂNG"));
@@ -508,8 +513,13 @@ export async function soSanh(limit = 25) {
       link: p.permalink_url,
     });
   }
+  // Mỗi lần xem số liệu là một lần đo -> ghi thêm vào chuỗi thời gian.
+  // Không chặn luồng chính nếu ghi lỗi: số liệu vẫn phải trả về được.
+  let da_ghi = null;
+  try { da_ghi = SL.ghiDo(bai); } catch (e) { da_ghi = { loi: e.message }; }
   return {
     bai,
+    chuoi_thoi_gian: da_ghi,
     ghi_chu: "Bài mới luôn có số thấp hơn vì chưa đủ thời gian tích luỹ. Chỉ so bài cùng độ tuổi (±24h) và cùng loại.",
   };
 }

@@ -4,14 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { lintCaption, isHardViolation, ROOT_DIR } from "./core.mjs";
+import { lintCaption, isHardViolation, rootDir, ghiFile } from "./core.mjs";
 import { luuBai } from "./archive.mjs";
 
-const INBOX = path.join(ROOT_DIR, "assets/inbox");
-const BANK = path.join(ROOT_DIR, "assets/bank");
-const USED = path.join(ROOT_DIR, "assets/used");
-const INDEX = path.join(ROOT_DIR, "posts/_index.md");
-const TIMELINE = path.join(ROOT_DIR, "05-story-timeline.md");
+// Đường dẫn tính theo KHÔNG GIAN đang chọn -> phải là hàm, không phải hằng
+const INBOX = () => path.join(rootDir(), "assets/inbox");
+const BANK = () => path.join(rootDir(), "assets/bank");
+const USED = () => path.join(rootDir(), "assets/used");
+const INDEX = () => path.join(rootDir(), "posts/_index.md");
 
 const isVideo = (f) => /\.(mp4|mov|m4v)$/i.test(f);
 const isImage = (f) => /\.(jpe?g|png|webp|gif|heic)$/i.test(f);
@@ -146,11 +146,11 @@ export function analyze(absPath) {
   const hash = sha(absPath);
   let trung = null;
   try {
-    for (const f of fs.readdirSync(USED).filter(isMedia)) {
-      if (sha(path.join(USED, f)) === hash) { trung = f; break; }
+    for (const f of fs.readdirSync(USED()).filter(isMedia)) {
+      if (sha(path.join(USED(), f)) === hash) { trung = f; break; }
     }
   } catch { /* chưa có used */ }
-  const idx = fs.existsSync(INDEX) ? fs.readFileSync(INDEX, "utf8") : "";
+  const idx = fs.existsSync(INDEX()) ? fs.readFileSync(INDEX(), "utf8") : "";
   const tenTrongSo = idx.includes(ten);
   buoc.push(step("trung_lap", "Kiểm trùng lặp", trung || tenTrongSo ? "loi" : "ok",
     trung ? `Trùng nội dung với file đã dùng: ${trung}` : tenTrongSo ? "Tên file đã có trong posts/_index.md" : `Chưa từng dùng · hash ${hash}`,
@@ -190,7 +190,7 @@ export function analyze(absPath) {
 
 export function listPipeline() {
   const out = [];
-  for (const dir of [INBOX, BANK]) {
+  for (const dir of [INBOX(), BANK()]) {
     let files = [];
     try { files = fs.readdirSync(dir).filter((f) => isMedia(f) && !f.startsWith(".")); } catch { continue }
     for (const f of files) out.push({ nguon: path.basename(dir), ...analyze(path.join(dir, f)) });
@@ -199,7 +199,7 @@ export function listPipeline() {
 }
 
 export function saveCaption(absPath, text) {
-  fs.writeFileSync(sidecarCap(absPath), String(text ?? "").trim() + "\n");
+  ghiFile(sidecarCap(absPath), String(text ?? "").trim() + "\n");
   return { da_luu: true, file: sidecarCap(absPath) };
 }
 
@@ -207,7 +207,7 @@ export function confirmOwnership(absPath, ghi_chu) {
   const p = sidecarTxt(absPath);
   const now = new Date().toLocaleString("vi-VN");
   const cu = fs.existsSync(p) ? fs.readFileSync(p, "utf8").trimEnd() + "\n\n" : "";
-  fs.writeFileSync(p, cu +
+  ghiFile(p, cu +
     `TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  Chủ page xác nhận ${now}: nội dung do chính mình tạo.\n` +
     (ghi_chu ? `  Ghi chú: ${ghi_chu}\n` : "") +
     `  -> không vi phạm A2 (nội dung của chủ page) và H50 (trải nghiệm thật).\n`);
@@ -219,7 +219,7 @@ export function confirmOwnership(absPath, ghi_chu) {
 export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cach_dang, post_id, video_id, nhan_vat, so_lieu }) {
   const ket_qua = { da_chuyen: [] };
   const ten = path.basename(absPath);
-  fs.mkdirSync(USED, { recursive: true });
+  fs.mkdirSync(USED(), { recursive: true });
 
   const capFile = sidecarCap(absPath);
   const caption = fs.existsSync(capFile) ? fs.readFileSync(capFile, "utf8").trim() : "";
@@ -228,14 +228,14 @@ export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cac
   const txt = fs.existsSync(sidecarTxt(absPath)) ? fs.readFileSync(sidecarTxt(absPath), "utf8").trim() : "";
 
   for (const p of [absPath, sidecarTxt(absPath), capFile, notesFile]) {
-    if (fs.existsSync(p)) { const d = path.join(USED, path.basename(p)); fs.renameSync(p, d); ket_qua.da_chuyen.push(path.basename(p)); }
+    if (fs.existsSync(p)) { const d = path.join(USED(), path.basename(p)); fs.renameSync(p, d); ket_qua.da_chuyen.push(path.basename(p)); }
   }
 
   const luu = luuBai({
     ngay: new Date().toISOString(),
     tieu_de: quan || (caption.split(/\s+/).slice(0, 5).join("-")),
     tru, loai, cach_dang: cach_dang || "qua API", link, post_id, video_id,
-    media: path.join(USED, ten),
+    media: path.join(USED(), ten),
     quan: quan || null,
     nhan_vat: nhan_vat || [],
     canon: chi_tiet_moi ? [chi_tiet_moi] : [],
@@ -278,13 +278,13 @@ export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, t
                 `_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
   const slug = khongDauSlug(boi_canh || path.basename(ten_goc, path.extname(ten_goc)));
   const ext = path.extname(ten_goc).toLowerCase();
-  const thuMuc = dich === "bank" ? BANK : INBOX;
+  const thuMuc = dich === "bank" ? BANK() : INBOX();
   fs.mkdirSync(thuMuc, { recursive: true });
 
   let ten = `${stamp}_${slug}${ext}`, i = 2;
   while (fs.existsSync(path.join(thuMuc, ten))) ten = `${stamp}_${slug}-${i++}${ext}`;
   const dest = path.join(thuMuc, ten);
-  fs.writeFileSync(dest, bytes);
+  ghiFile(dest, bytes);
   try { fs.utimesSync(dest, d, d); } catch {}
 
   const dangNgo = TEN_DANG_NGO.test(ten_goc);
@@ -311,19 +311,19 @@ export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, t
                              "     Khai lại trong tab Quy trình hoặc sửa dòng này thành một trong 3 tầng."]),
     "",
   ].filter((x) => x !== null).join("\n");
-  fs.writeFileSync(sidecarTxt(dest), dong);
+  ghiFile(sidecarTxt(dest), dong);
 
   return { da_luu: true, ten, duong_dan: dest, MB, thu_muc: dich === "bank" ? "bank" : "inbox",
     can_xac_nhan: nguon === "noi_khac", tang_53: trong_khung || null };
 }
 
 // ---- Cắt frame để Claude xem được nội dung video ----
-const FRAMES = path.join(ROOT_DIR, "assets/frames");
+const FRAMES = () => path.join(rootDir(), "assets/frames");
 
 export function catFrame(absPath, { moi_giay = 2 } = {}) {
   if (!fs.existsSync(absPath)) throw new Error("không thấy file");
   const ten = path.basename(absPath, path.extname(absPath));
-  const dir = path.join(FRAMES, ten);
+  const dir = path.join(FRAMES(), ten);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
 
@@ -354,14 +354,14 @@ export function catFrame(absPath, { moi_giay = 2 } = {}) {
 // Ghi chú của Claude sau khi xem frame — file <tên>.notes.md
 const sidecarNotes = (p) => p.replace(/\.[^.]+$/, ".notes.md");
 export function luuGhiChu(absPath, text) {
-  fs.writeFileSync(sidecarNotes(absPath), String(text ?? "").trim() + "\n");
+  ghiFile(sidecarNotes(absPath), String(text ?? "").trim() + "\n");
   return { da_luu: true, file: sidecarNotes(absPath) };
 }
 
 // Chủ page tự đăng trên app -> ghi lại y như đăng qua phần mềm
 export function ghiDaTuDang({ absPath, caption, tru, quan, chi_tiet_moi, link, loai }) {
   if (!fs.existsSync(absPath)) throw new Error("không thấy file media");
-  if (caption?.trim()) fs.writeFileSync(sidecarCap(absPath), caption.trim() + "\n");
+  if (caption?.trim()) ghiFile(sidecarCap(absPath), caption.trim() + "\n");
   const cap = fs.existsSync(sidecarCap(absPath)) ? fs.readFileSync(sidecarCap(absPath), "utf8").trim() : "";
   if (!cap) throw new Error("chưa có caption — không ghi lại được");
   const vp = lintCaption(cap);
@@ -378,8 +378,8 @@ export function ghiDaTuDang({ absPath, caption, tru, quan, chi_tiet_moi, link, l
 // Khai (hoặc khai lại) tầng 53 cho một file đã có
 export function khai53(duong_dan, tang) {
   if (!TANG[tang]) throw new Error(`tầng không hợp lệ: ${tang}`);
-  const absPath = path.isAbsolute(duong_dan) ? duong_dan : path.resolve(ROOT_DIR, duong_dan);
-  if (!absPath.startsWith(path.join(ROOT_DIR, "assets"))) throw new Error("chỉ khai được cho file trong assets/");
+  const absPath = path.isAbsolute(duong_dan) ? duong_dan : path.resolve(rootDir(), duong_dan);
+  if (!absPath.startsWith(path.join(rootDir(), "assets"))) throw new Error("chỉ khai được cho file trong assets/");
   if (!fs.existsSync(absPath)) throw new Error(`không thấy file: ${absPath}`);
   const p = sidecarTxt(absPath);
   let s = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "--- GHI CHÚ FILE ---\n";
@@ -387,6 +387,6 @@ export function khai53(duong_dan, tang) {
   s = /NGƯỜI TRONG KHUNG \(luật 53\)\n[\s\S]*?(?=\n\n|$)/.test(s)
     ? s.replace(/NGƯỜI TRONG KHUNG \(luật 53\)\n[\s\S]*?(?=\n\n|$)/, khoi.trimEnd())
     : s.trimEnd() + "\n\n" + khoi;
-  fs.writeFileSync(p, s);
+  ghiFile(p, s);
   return { da_khai: tang, file: p };
 }

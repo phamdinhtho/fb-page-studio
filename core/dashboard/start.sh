@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mở bảng điều khiển. Dùng: bash dashboard/start.sh
+# Mở bảng điều khiển. Dùng: bash core/dashboard/start.sh
 cd "$(dirname "$0")"
 PORT=${PORT:-8787}
 PIDS=$(lsof -ti tcp:$PORT 2>/dev/null)

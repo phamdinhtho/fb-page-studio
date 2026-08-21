@@ -6,6 +6,12 @@ khong-gian/*/.env.bak.*
 **/.env.bak.*
 !core/env.example
 
+# --- con trỏ máy cá nhân: TỰ SINH, không theo dõi ---
+# đổi page là đổi file này -> vào git thì thành diff rác, và git pull sẽ
+# ép đổi không gian đang làm. Danh tính page nằm ở khong-gian/<slug>/page.json
+khong-gian/_current.json
+khong-gian/_da-xoa/
+
 # --- thư viện ---
 core/node_modules/
 **/node_modules/

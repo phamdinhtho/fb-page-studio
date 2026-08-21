@@ -40,11 +40,48 @@ function trangThaiToken() {
   };
 }
 
-function docDangKy() {
-  try { return JSON.parse(fs.readFileSync(REG, "utf8")); }
-  catch { return { current: null, khong_gian: {} }; }
+// _current.json CHỈ giữ con trỏ máy cá nhân, và TỰ SINH khi thiếu.
+// Không đưa vào git: mỗi lần đổi page sẽ thành một diff rác, và git pull sẽ
+// ép đổi không gian đang làm của người khác.
+// Danh tính page (tên, mô tả) nằm ở khong-gian/<slug>/page.json — cái đó mới theo dõi.
+
+function quetThuMuc() {
+  try {
+    return fs.readdirSync(KG_DIR, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith("_") && !e.name.startsWith("."))
+      .map((e) => e.name).sort();
+  } catch { return []; }
 }
-function ghiDangKy(d) { fs.mkdirSync(KG_DIR, { recursive: true }); fs.writeFileSync(REG, JSON.stringify(d, null, 2) + "\n"); }
+
+function docPage(slug) {
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(KG_DIR, slug, "page.json"), "utf8"));
+    return { ten: d.ten || slug, mo_ta: d.mo_ta || null };
+  } catch { return { ten: slug, mo_ta: null }; }
+}
+function ghiPage(slug, { ten, mo_ta } = {}) {
+  const f = path.join(KG_DIR, slug, "page.json");
+  const cu = docPage(slug);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ ten: ten ?? cu.ten, mo_ta: mo_ta ?? cu.mo_ta }, null, 2) + "\n");
+  return { da_ghi: f };
+}
+
+function docDangKy() {
+  let cur = null;
+  try { cur = JSON.parse(fs.readFileSync(REG, "utf8")).current || null; } catch { /* chưa có file */ }
+  const ds = quetThuMuc();
+  // con trỏ thiếu hoặc trỏ vào thư mục không còn -> tự chọn cái đầu rồi ghi lại
+  if (!cur || !ds.includes(cur)) {
+    cur = ds[0] || null;
+    if (cur) ghiDangKy({ current: cur });
+  }
+  return { current: cur };
+}
+function ghiDangKy(d) {
+  fs.mkdirSync(KG_DIR, { recursive: true });
+  fs.writeFileSync(REG, JSON.stringify({ current: d.current }, null, 2) + "\n");
+}
 
 /** Thư mục của không gian đang chọn — MỌI đường dẫn dữ liệu đều tính từ đây. */
 function rootDir() {
@@ -59,14 +96,13 @@ function dsKhongGian() {
   let don = null;
   try { don = donThungRac(); } catch { /* không có thùng rác */ }
   const d = docDangKy();
-  let thuMuc = [];
-  try { thuMuc = fs.readdirSync(KG_DIR, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith("_") && !e.name.startsWith(".")).map((e) => e.name); } catch {}
+  const thuMuc = quetThuMuc();
   return {
     dang_chon: d.current,
     thung_rac: (() => { try { return thungRac() } catch { return [] } })(),
     vua_xoa_han: don?.da_xoa_han?.length ? don.da_xoa_han : null,
     danh_sach: thuMuc.map((slug) => {
-      const m = d.khong_gian?.[slug] || {};
+      const m = docPage(slug);
       let env = {};
       try {
         for (const line of fs.readFileSync(path.join(KG_DIR, slug, ".env"), "utf8").split("\n")) {
@@ -76,7 +112,7 @@ function dsKhongGian() {
       } catch {}
       return {
         slug, ten: m.ten || slug, mo_ta: m.mo_ta || null,
-        page_id: env.FB_PAGE_ID || m.page_id || null,
+        page_id: env.FB_PAGE_ID || null,   // chỉ một nguồn: .env
         co_token: !!env.FB_PAGE_ACCESS_TOKEN,
         dry_run: String(env.FB_DRY_RUN ?? "true").toLowerCase() !== "false",
         dang_chon: slug === d.current,
@@ -86,9 +122,8 @@ function dsKhongGian() {
 }
 
 function chonKhongGian(slug) {
-  const d = docDangKy();
   if (!fs.existsSync(path.join(KG_DIR, slug))) throw new Error(`Không có không gian: ${slug}`);
-  d.current = slug; ghiDangKy(d);
+  ghiDangKy({ current: slug });
   PAGE_TOKEN = null; _cache = { key: "", mtime: 0, env: {} };  // đổi page -> bỏ token cũ
   return dsKhongGian();
 }
@@ -133,14 +168,7 @@ function donThungRac({ thu = false } = {}) {
     if (!thu) fs.rmSync(path.join(RAC(), r.ten), { recursive: true, force: true });
     da_xoa.push({ ten: r.ten, da_troi_ngay: r.da_troi_ngay, dung_luong_MB: r.dung_luong_MB });
   }
-  if (da_xoa.length && !thu) {
-    const d = docDangKy();
-    for (const x of da_xoa) {
-      const slug = x.ten.split("__")[0];
-      if (d.khong_gian?.[slug]?.thung_rac === x.ten) delete d.khong_gian[slug];
-    }
-    ghiDangKy(d);
-  }
+
   return { giu_ngay: GIU_NGAY, da_xoa_han: da_xoa, con_trong_rac: thungRac().length };
 }
 
@@ -152,10 +180,6 @@ function phucHoiKhongGian(ten) {
   const dich = path.join(KG_DIR, slug);
   if (fs.existsSync(dich)) throw new Error(`Đã có không gian "${slug}" — đổi tên trước khi phục hồi`);
   fs.renameSync(nguon, dich);
-  const d = docDangKy();
-  if (d.khong_gian?.[slug]) { delete d.khong_gian[slug].da_xoa; delete d.khong_gian[slug].thung_rac; }
-  else d.khong_gian = { ...(d.khong_gian || {}), [slug]: { ten: slug } };
-  ghiDangKy(d);
   return { da_phuc_hoi: slug, thu_muc: dich };
 }
 
@@ -182,7 +206,6 @@ function thongKeKhongGian(slug) {
     for (const nam of fs.readdirSync(path.join(dir, "posts/luu")).filter((d) => /^\d{4}$/.test(d)))
       bai_luu += fs.readdirSync(path.join(dir, "posts/luu", nam)).filter(md).length;
   } catch {}
-  const d = docDangKy();
   let env = {};
   try {
     for (const line of fs.readFileSync(path.join(dir, ".env"), "utf8").split("\n")) {
@@ -191,8 +214,8 @@ function thongKeKhongGian(slug) {
     }
   } catch {}
   return {
-    slug, ten: d.khong_gian?.[slug]?.ten || slug,
-    dang_chon: d.current === slug,
+    slug, ten: docPage(slug).ten,
+    dang_chon: docDangKy().current === slug,
     la_cuoi_cung: Object.keys(dsKhongGian().danh_sach.reduce((a, k) => (a[k.slug] = 1, a), {})).length <= 1,
     se_mat: {
       bai_da_luu_tru: bai_luu,
@@ -225,7 +248,7 @@ function xoaKhongGian(slug, { confirm, xoa_han } = {}) {
   const dir = path.join(KG_DIR, slug);
   if (xoa_han === true) {
     fs.rmSync(dir, { recursive: true, force: true });
-    const d = docDangKy(); delete d.khong_gian?.[slug]; ghiDangKy(d);
+    docDangKy();   // con trỏ tự trỏ lại nếu vừa xoá cái đang chọn
     return { da_xoa: true, kieu: "XOÁ HẲN, không lấy lại được", slug, ...tk };
   }
   const rac = path.join(KG_DIR, "_da-xoa");
@@ -233,10 +256,7 @@ function xoaKhongGian(slug, { confirm, xoa_han } = {}) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
   const dich = path.join(rac, `${slug}__${stamp}`);
   fs.renameSync(dir, dich);
-  const d = docDangKy();
-  d.khong_gian = { ...(d.khong_gian || {}) };
-  if (d.khong_gian[slug]) d.khong_gian[slug] = { ...d.khong_gian[slug], da_xoa: stamp, thung_rac: path.basename(dich) };
-  ghiDangKy(d);
+  docDangKy();   // trạng thái "đã xoá" suy từ tên thư mục rác, không ghi vào registry
   return {
     da_xoa: true, kieu: "chuyển vào thùng rác", slug, thung_rac: dich, ...tk,
     lay_lai: `mv "${dich}" "${dir}"`,
@@ -258,9 +278,7 @@ function taoKhongGian(slug, { ten, page_id, mo_ta, sao_chep_luat_tu } = {}) {
   if (nguon) for (const f of fs.readdirSync(nguon).filter((f) => /^(\d\d-|QUY-TRINH|README)/.test(f))) {
     fs.copyFileSync(path.join(nguon, f), path.join(dich, f)); da_chep.push(f);
   }
-  const d = docDangKy();
-  d.khong_gian = { ...(d.khong_gian || {}), [slug]: { ten: ten || slug, page_id: page_id || null, mo_ta: mo_ta || null } };
-  ghiDangKy(d);
+  ghiPage(slug, { ten: ten || slug, mo_ta: mo_ta || null });
   return { da_tao: slug, thu_muc: dich, da_chep_tu: sao_chep_luat_tu || null, file_da_chep: da_chep };
 }
 
@@ -425,7 +443,7 @@ function uploadForm(filePath, extra = {}) {
 export {
   API, DRY_RUN, layToken, layPageId,
   rootDir, dsKhongGian, chonKhongGian, taoKhongGian, docDangKy,
-  thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, thungRac, donThungRac, phucHoiKhongGian, GIU_NGAY,
+  thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, docPage, ghiPage, thungRac, donThungRac, phucHoiKhongGian, GIU_NGAY,
   CORE_DIR, PROJECT_DIR, KG_DIR,
   need, pageToken, graph,
   AI_SMELLS, SALES_PATTERNS, KNOWLEDGE_PATTERNS, ALCOHOL_PATTERNS,

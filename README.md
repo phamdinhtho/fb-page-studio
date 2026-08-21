@@ -14,9 +14,11 @@ chat AI/
 │   └── prep-media.sh            chuẩn hoá HEIC / cắt frame video
 │
 ├── khong-gian/
-│   ├── _current.json            đang chọn page nào + danh sách page
+│   ├── _current.json            con trỏ page đang chọn — TỰ SINH, không theo dõi git
+│   ├── _da-xoa/                 thùng rác, giữ 30 ngày (không theo dõi git)
 │   └── tracy-nguyen/            ← MỘT KHÔNG GIAN
-│       ├── .env                   page id + token riêng
+│       ├── page.json              tên + mô tả page (theo dõi git)
+│       ├── .env                   page id + token riêng (KHÔNG theo dõi git)
 │       ├── 00-RULES.md            bộ luật riêng
 │       ├── 01…10-*.md             persona, giọng, trụ nội dung, mẫu caption
 │       ├── NHAT-KY.md             câu chuyện theo thời gian (tự sinh)
@@ -57,10 +59,17 @@ Việc dọn rác quá hạn chạy tự động mỗi lần liệt kê không g
 Đổi không gian là đổi toàn bộ: luật, nháp, kho lưu trữ, số liệu, token. Cả giao diện và
 Claude đều theo cùng một con trỏ trong `khong-gian/_current.json`.
 
+**`_current.json` tự sinh và không vào git.** Nó chỉ chứa `{"current": "..."}` — là trạng
+thái của máy này, không phải cấu hình dùng chung. Thiếu file, hoặc trỏ vào thư mục không
+còn, thì hệ thống tự chọn không gian đầu tiên rồi ghi lại. Nhờ vậy clone về máy mới là
+chạy được ngay. Danh tính page nằm ở `page.json` trong từng không gian, nên copy thư mục
+đi đâu vẫn giữ đúng tên.
+
 ## Không gắn cứng vào page nào
 | Thứ | Đọc từ đâu |
 |---|---|
-| Page ID, token, chế độ thử | `khong-gian/<page>/.env` |
+| Page ID, token, chế độ thử | `khong-gian/<page>/.env` — **một nguồn duy nhất** |
+| Tên + mô tả page | `khong-gian/<page>/page.json` |
 | Bộ luật, checklist trước khi đăng | `khong-gian/<page>/00-RULES.md` |
 | Trụ nội dung + chỉ tiêu | `khong-gian/<page>/06-content-pillars.md` |
 | Mẫu caption | `khong-gian/<page>/08-post-templates.md` |

@@ -759,8 +759,6 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   if (b.dataset.t === "state") renderQuanLy();
   if (b.dataset.t === "cauhinh") loadCauHinh();
   if (b.dataset.t === "bangdo") loadBangDo();
-  if (b.dataset.t === "cauhinh") loadCauHinh();
-  if (b.dataset.t === "bangdo") loadBangDo();
 });
 
 // ---- upload ----
@@ -1028,6 +1026,150 @@ async function dangFile(i) {
   } catch (e) { document.getElementById("res-" + i).innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
   btn.disabled = false;
 }
+
+// ---- Dashboard ----
+// Tab Số liệu đã có chart "lượt xem theo TUỔI BÀI" (veBieuDo). Ở đây làm phần khác:
+// tổng lượt xem toàn page theo THỜI GIAN THẬT, và so sánh giữa các bài.
+const MAU_1 = "#1877f2";
+const svgNS = "http://www.w3.org/2000/svg";
+const svEl = (t, a = {}, ...con) => {
+  const n = document.createElementNS(svgNS, t);
+  for (const [k, v] of Object.entries(a)) n.setAttribute(k, v);
+  for (const c of con) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  return n;
+};
+const soVN = (n) => (n == null ? "—" : Number(n).toLocaleString("vi-VN"));
+const dbTrong = (hoc, ly) => { $(hoc).innerHTML = "<div class='trong'>" + ly + "</div>"; };
+
+function dbVeDuong(hoc, diem, tipSel) {
+  const W = 720, H = 240, L = 52, R = 16, T = 16, B = 30;
+  if (diem.length < 2) return dbTrong(hoc,
+    "Cần <b>ít nhất 2 lần đo ở hai thời điểm khác nhau</b> mới vẽ được đường." +
+    "<br>Bấm <b>Đo lại</b> hôm nay, rồi bấm lại mai — mỗi lần đo là một điểm.");
+  const xs = diem.map((d) => +new Date(d.luc)), ys = diem.map((d) => d.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), ymax = Math.max(...ys, 1) * 1.15;
+  const px = (v) => L + (x1 === x0 ? 0.5 : (v - x0) / (x1 - x0)) * (W - L - R);
+  const py = (v) => H - B - (v / ymax) * (H - T - B);
+  const g = svEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
+    "aria-label": "Tổng lượt xem toàn page theo thời gian" });
+  for (let i = 0; i <= 4; i++) {
+    const v = (ymax / 4) * i, y = py(v);
+    g.appendChild(svEl("line", { class: "gridln", x1: L, x2: W - R, y1: y, y2: y }));
+    g.appendChild(svEl("text", { class: "axtx", x: L - 8, y: y + 4, "text-anchor": "end" }, soVN(Math.round(v))));
+  }
+  g.appendChild(svEl("path", {
+    d: diem.map((p, i) => (i ? "L" : "M") + px(+new Date(p.luc)) + " " + py(p.y)).join(" "),
+    fill: "none", stroke: MAU_1, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  diem.forEach((p) => g.appendChild(svEl("circle", { cx: px(+new Date(p.luc)), cy: py(p.y),
+    r: 5, fill: MAU_1, stroke: "var(--panel)", "stroke-width": 2 })));
+  [0, diem.length - 1].forEach((k, i) => {
+    const p = diem[k];
+    g.appendChild(svEl("text", { class: "dlbl", x: px(+new Date(p.luc)) + (i ? -5 : 5),
+      y: py(p.y) - 11, "text-anchor": i ? "end" : "start" }, soVN(p.y)));
+    g.appendChild(svEl("text", { class: "axtx", x: px(+new Date(p.luc)), y: H - 9,
+      "text-anchor": i ? "end" : "start" }, fmtDate(p.luc).slice(0, 10)));
+  });
+  const ch = svEl("line", { class: "gridln", stroke: MAU_1, "stroke-dasharray": "3 3",
+    y1: T, y2: H - B, x1: -99, x2: -99, opacity: 0 });
+  const hit = svEl("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" });
+  g.appendChild(ch); g.appendChild(hit);
+  const tip = $(tipSel);
+  hit.addEventListener("mousemove", (e) => {
+    const r = g.getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * W;
+    let gn = diem[0], best = 1e9;
+    for (const p of diem) { const d = Math.abs(px(+new Date(p.luc)) - vx); if (d < best) { best = d; gn = p; } }
+    const cx = px(+new Date(gn.luc));
+    ch.setAttribute("x1", cx); ch.setAttribute("x2", cx); ch.setAttribute("opacity", 1);
+    tip.innerHTML = "<b>" + soVN(gn.y) + " lượt xem</b><br>" + fmtDate(gn.luc);
+    tip.classList.add("on");
+    tip.style.left = Math.min(r.width - 160, Math.max(0, e.clientX - r.left + 12)) + "px";
+    tip.style.top = Math.max(0, e.clientY - r.top - 48) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { ch.setAttribute("opacity", 0); tip.classList.remove("on"); });
+  $(hoc).innerHTML = ""; $(hoc).appendChild(g);
+}
+
+function dbVeCot(hoc, muc, tipSel) {
+  if (!muc.length) return dbTrong(hoc, "Chưa có bài nào có số liệu.");
+  const W = 720, hang = 30, khe = 2, L = 172, R = 54, T = 6;
+  const H = T * 2 + muc.length * (hang + khe), vmax = Math.max(...muc.map((m) => m.y), 1);
+  const g = svEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Lượt xem theo từng bài" });
+  const tip = $(tipSel);
+  muc.forEach((m, i) => {
+    const y = T + i * (hang + khe), w = Math.max(2, (m.y / vmax) * (W - L - R));
+    g.appendChild(svEl("text", { class: "axtx", x: L - 10, y: y + hang / 2 + 4, "text-anchor": "end" },
+      m.nhan.length > 27 ? m.nhan.slice(0, 26) + "…" : m.nhan));
+    const r = svEl("rect", { x: L, y: y + 4, width: w, height: hang - 8, rx: 4, fill: MAU_1 });
+    r.addEventListener("mousemove", (e) => {
+      const bb = g.getBoundingClientRect();
+      tip.innerHTML = "<b>" + soVN(m.y) + " lượt xem</b><br>" + esc(m.nhan) + "<br>" + esc(m.phu || "");
+      tip.classList.add("on");
+      tip.style.left = Math.min(bb.width - 200, e.clientX - bb.left + 12) + "px";
+      tip.style.top = (e.clientY - bb.top - 54) + "px";
+    });
+    r.addEventListener("mouseleave", () => tip.classList.remove("on"));
+    g.appendChild(r);
+    g.appendChild(svEl("text", { class: "dlbl", x: L + w + 8, y: y + hang / 2 + 4 }, soVN(m.y)));
+  });
+  $(hoc).innerHTML = ""; $(hoc).appendChild(g);
+}
+
+async function loadBangDo() {
+  $("#dbSub").textContent = "đang đọc…";
+  const [ch, st] = await Promise.all([api("/api/so_lieu_chuoi"), api("/api/state").catch(() => ({}))]);
+  const bai = ch.bai || [], cuoi = (b) => b.diem[b.diem.length - 1] || {};
+  const tongXem = bai.reduce((a, b) => a + (cuoi(b).xem || 0), 0);
+  const tongTT = bai.reduce((a, b) => a + (cuoi(b).tuong_tac || 0), 0);
+  const fol = st.fb?.page?.followers_count;
+  $("#dbSub").textContent = bai.length + " bài · " + ch.tong_lan_do + " lần đo · nguồn " + ch.file;
+
+  const tile = (l, n, g) => "<div class='tile'><div class='lbl'>" + l + "</div><div class='num'>" + n +
+    "</div><div class='ghi'>" + (g || "") + "</div></div>";
+  $("#dbTiles").innerHTML =
+    tile("Follower", soVN(fol ?? null), fol == null ? "cần token còn hạn" : "hiện tại") +
+    tile("Bài có số liệu", soVN(bai.length), "trên page") +
+    tile("Tổng lượt xem", soVN(tongXem), "lần đo gần nhất") +
+    tile("Tổng tương tác", soVN(tongTT), "like + comment + share");
+
+  // Carry-forward: ghiDo() bỏ qua bài KHÔNG đổi số, nên cộng các dòng cùng mốc sẽ
+  // làm đường tụt giả. Mỗi mốc phải lấy giá trị gần nhất đã biết của TỪNG bài.
+  const moc = [...new Set(bai.flatMap((b) => b.diem.map((d) => d.luc)))].sort((a, b) => new Date(a) - new Date(b));
+  const diem = moc.map((t) => {
+    let tong = 0;
+    for (const b of bai) {
+      let v = null;
+      for (const d of b.diem) { if (new Date(d.luc) <= new Date(t)) v = d.xem ?? v; else break; }
+      tong += v || 0;
+    }
+    return { luc: t, y: tong };
+  });
+  $("#dbLineNote").textContent = moc.length + " mốc đo";
+  dbVeDuong("#dbLine", diem, "#dbTip");
+
+  const muc = bai.map((b) => ({ y: cuoi(b).xem || 0,
+    nhan: fmtDate(b.ngay_dang).slice(0, 10) + " · " + (b.loai || "?"),
+    phu: "tương tác " + soVN(cuoi(b).tuong_tac || 0) + " · " + (cuoi(b).ngay_tuoi ?? "?") + " ngày tuổi",
+  })).sort((a, b) => b.y - a.y);
+  $("#dbBarNote").textContent = muc.length + " bài";
+  dbVeCot("#dbBar", muc, "#dbTip2");
+
+  $("#dbTable").innerHTML = !bai.length ? "<div class='trong'>Chưa có số liệu.</div>"
+    : "<table><tr><th>Ngày đăng</th><th>Loại</th><th>Tuổi</th><th>Xem</th><th>Like</th><th>Cmt</th><th>Share</th><th>Lần đo</th></tr>" +
+      bai.map((b) => { const m = cuoi(b);
+        return "<tr><td class='mono'>" + fmtDate(b.ngay_dang) + "</td><td>" + esc(b.loai || "—") + "</td>" +
+          "<td>" + (m.ngay_tuoi ?? "—") + "</td><td><b>" + soVN(m.xem) + "</b></td><td>" + soVN(m.like) +
+          "</td><td>" + soVN(m.comment) + "</td><td>" + soVN(m.share) + "</td><td>" + b.diem.length + "</td></tr>";
+      }).join("") + "</table>";
+}
+$("#dbDo").onclick = async () => {
+  $("#dbDo").disabled = true; $("#dbSub").textContent = "đang đo từng bài, hơi lâu…";
+  try { await api("/api/so_sanh?limit=25", null, "GET"); toast("Đã đo xong."); await loadBangDo(); }
+  catch (e) { toast(esc(e.message)); $("#dbSub").textContent = e.message; }
+  $("#dbDo").disabled = false;
+};
+$("#dbToggleTable").onclick = () => {
+  const t = $("#dbTable"); t.style.display = t.style.display === "none" ? "" : "none";
+};
 
 // ---- cấu hình FB_PAGE_ID / token ----
 async function loadCauHinh() {
@@ -1550,7 +1692,11 @@ $("#ltSinh").onclick = async () => {
 
 // ---- số liệu ----
 // --- biểu đồ chuỗi thời gian (SVG tự vẽ, không dùng thư viện) ---
-const MAU_DUONG = ["#1877f2", "#e41e3f", "#31a24c", "#8a3ffc", "#b26a00", "#0aa5c2"];
+// Palette đã chạy scripts/validate_palette.js --mode light: 5 check PASS.
+// Bộ cũ FAIL: #31a24c cạnh #e41e3f -> ΔE 3.1 với người mù màu đỏ-lục (hai đường thành một màu),
+// và #e41e3f là màu TRẠNG THÁI, không được dùng lại làm "chuỗi số 2".
+// Contrast WARN của 3 màu nhạt được bù bằng chú thích có nhãn chữ + bảng số liệu.
+const MAU_DUONG = ["#1877f2", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"];
 
 function veBieuDo(bai) {
   const W = 720, H = 260, L = 48, R = 30, T = 14, B = 34;  // R rộng để nhãn ngày cuối không bị cắt

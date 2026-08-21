@@ -1,0 +1,26 @@
+# --- bí mật: TUYỆT ĐỐI không commit ---
+Tracy Nguyen/mcp/.env
+Tracy Nguyen/mcp/.env.bak.*
+
+# --- thư viện ---
+Tracy Nguyen/mcp/node_modules/
+
+# --- rác hệ điều hành ---
+.DS_Store
+
+# --- media nhị phân: giữ lịch sử CHỮ, không giữ file nặng ---
+# (file .txt ghi nguồn và .caption.md của từng media VẪN được theo dõi)
+*.mp4
+*.mov
+*.m4v
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.gif
+*.mp3
+*.wav
+
+# file tạm của ghi-file-an-toàn (tmp rồi rename)
+*.tmp-*

@@ -1,0 +1,10 @@
+{
+  "name": "tracy-fb-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server nội bộ: đăng bài & quản lý comment cho Facebook Page Tracy Nguyễn",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0"
+  }
+}

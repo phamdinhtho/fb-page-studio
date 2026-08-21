@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tracy-fb": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/Users/mac/Desktop/chat AI/Tracy Nguyen/mcp/server.js"
+      ],
+      "env": {}
+    }
+  }
+}

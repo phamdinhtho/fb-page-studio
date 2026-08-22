@@ -16,6 +16,7 @@ import * as D from "../lib/drafts.mjs";
 import * as SL from "../lib/solieu.mjs";
 import * as AR from "../lib/archive.mjs";
 import * as DH from "../lib/dinhhuong.mjs";
+import * as LR from "../lib/luatcaption.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -27,6 +28,15 @@ const ROUTES = {
   "GET /api/dinh_huong": async () => DH.choGiaoDien(),
   "POST /api/dinh_huong": async (b) => DH.ghi(b.dinh_huong || b),
   "POST /api/dinh_huong_tu_soan": async () => AG.soanDinhHuong(),
+  // Luật caption riêng của page. Trả cả nội dung thô để sửa tay lẫn bản đã đọc
+  // được, để người dùng thấy ngay luật nào cú pháp sai mà bị bỏ qua.
+  "GET /api/luat_rieng": async () => LR.choGiaoDien(),
+  "POST /api/luat_rieng": async (b) => LR.ghi(b.text),
+  "GET /api/luat_rieng_mau": async () => ({ text: LR.MAU }),
+  "POST /api/luat_rieng_thu": async (b) => {
+    const { luat, loi } = LR.docLuat(b.text ?? undefined);
+    return { vi_pham: LR.apDung(b.caption || "", luat), so_luat: luat.length, loi };
+  },
   "POST /api/chon_khong_gian": async (b) => chonKhongGian(b.slug),
   "GET /api/token": async () => trangThaiToken(),
   "POST /api/luu_cau_hinh": async (b) => luuCauHinh(b),

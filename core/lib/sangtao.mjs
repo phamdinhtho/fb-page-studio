@@ -521,15 +521,65 @@ export const giongCoSan = () => {
   } catch { return []; }
 };
 
-/** Đọc một đoạn thành mp3. `toc_do` dạng -10 / +5 (phần trăm). */
+/**
+ * Đọc một đoạn thành mp3. `toc_do` dạng -10 / +5 (phần trăm).
+ *
+ * Xin luôn phụ đề: edge-tts biết chính xác nó đọc chữ nào vào lúc nào, nên .srt nó
+ * trả về là mốc THẬT của văn bản gốc — khác hẳn kiểu chạy Whisper nghe lại rồi đoán,
+ * vừa tốn vừa sai chính tả tiếng Việt. Miễn phí, chỉ thêm một tham số.
+ */
 export function docThanhTieng(loi, file, { giong, toc_do = 0 } = {}) {
   if (!coTTS()) throw new Error("Chưa có edge-tts — chạy `pip3 install --user edge-tts` "
     + "(miễn phí, có hai giọng Việt neural, không cần key)");
-  const args = ["-m", "edge_tts", "--voice", giong || cauHinh().giong, "--text", loi, "--write-media", file];
+  const srt = file.replace(/\.[^.]+$/, "") + ".srt";
+  const args = ["-m", "edge_tts", "--voice", giong || cauHinh().giong, "--text", loi,
+    "--write-media", file, "--write-subtitles", srt];
   if (toc_do) args.push(`--rate=${toc_do > 0 ? "+" : ""}${toc_do}%`);
   execFileSync("python3", args, { stdio: ["ignore", "ignore", "pipe"] });
   if (!fs.existsSync(file) || fs.statSync(file).size < 1000) throw new Error("edge-tts trả file rỗng");
-  return { file, giay: doThoiLuong(file) };
+  return { file, giay: doThoiLuong(file), srt: fs.existsSync(srt) ? srt : null };
+}
+
+// ---- phụ đề ----
+const SRT_GIAY = (t) => {
+  const m = t.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/);
+  return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000 : 0;
+};
+const GIAY_SRT = (g) => {
+  const ms = Math.max(0, Math.round(g * 1000));
+  const h = Math.floor(ms / 3600000), p = Math.floor(ms % 3600000 / 60000);
+  const s = Math.floor(ms % 60000 / 1000), l = ms % 1000;
+  return `${String(h).padStart(2, "0")}:${String(p).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(l).padStart(3, "0")}`;
+};
+
+/**
+ * Nối .srt của từng đoạn thành một file cho cả tập, dời mốc theo thời lượng THẬT
+ * của các đoạn trước. Phải dùng thời lượng thật chứ không cộng dồn mốc cuối trong
+ * srt: edge-tts kết thúc phụ đề ở chữ cuối, còn file mp3 thường dài hơn một chút,
+ * cộng dồn kiểu kia là phụ đề trôi dần khỏi tiếng.
+ */
+export function noiPhuDe(doan, out) {
+  const khoi = [];
+  let moc = 0;
+  for (const d of doan) {
+    let t = "";
+    try { t = fs.readFileSync(d.srt, "utf8"); } catch { moc += d.giay || 0; continue; }
+    for (const k of t.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) {
+      const dong = k.split("\n");
+      const iTime = dong.findIndex((l) => l.includes("-->"));
+      if (iTime < 0) continue;
+      const [a, b] = dong[iTime].split("-->");
+      khoi.push({
+        tu: SRT_GIAY(a) + moc, den: SRT_GIAY(b) + moc,
+        chu: dong.slice(iTime + 1).join("\n").trim(),
+      });
+    }
+    moc += d.giay || 0;
+  }
+  const noi_dung = khoi.map((k, i) =>
+    `${i + 1}\n${GIAY_SRT(k.tu)} --> ${GIAY_SRT(k.den)}\n${k.chu}\n`).join("\n");
+  ghiFile(out, noi_dung);
+  return { file: out, so_dong: khoi.length };
 }
 
 /** Thời lượng thật của một file audio/video, bằng ffprobe. */

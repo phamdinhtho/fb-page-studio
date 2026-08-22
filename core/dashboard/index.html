@@ -671,6 +671,33 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
     </div>
     <div id="dhResult"></div>
   </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Luật caption riêng của page</h3>
+    <div class="muted">Bộ luật chung trong <span class="mono">core/lib/core.mjs</span> đúng cho mọi
+      page nên không page nào tắt được. Chỗ này là lớp <b>chồng thêm</b> cho tật riêng của page —
+      xưng hô, chữ cấm, chữ hay lặp. Lưu ở
+      <span class="mono">khong-gian/&lt;page&gt;/13-luat-caption.md</span>.</div>
+    <div class="muted" style="margin-top:6px">Mô hình lấy theo
+      <span class="mono">Vale</span> — bộ soi văn xuôi: luật là dữ liệu, mỗi luật khai một
+      <b>kiểu</b> có sẵn và một <b>mức</b> nặng nhẹ. Mức <span class="mono">chan</span> thì
+      dây chuyền không cho đăng.</div>
+    <div id="lrKieu" class="muted" style="margin-top:8px"></div>
+    <label style="margin-top:12px">Nội dung file</label>
+    <textarea id="lrText" spellcheck="false" style="min-height:230px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px"></textarea>
+    <div id="lrLoi"></div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="act" id="lrLuu">Lưu luật riêng</button>
+      <button class="ghost" id="lrMau">Chèn mẫu</button>
+      <span class="muted" id="lrNote"></span>
+    </div>
+    <label style="margin-top:16px">Thử một caption với bộ luật đang gõ ở trên</label>
+    <textarea id="lrThuCap" style="min-height:80px" placeholder="Dán một caption vào đây rồi bấm Thử…"></textarea>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <button class="ghost" id="lrThu">Thử</button>
+    </div>
+    <div id="lrThuKq"></div>
+  </div>
 </section>
 
 <section id="s-nhansu">
@@ -1000,7 +1027,7 @@ document.querySelectorAll("nav button[data-t]").forEach((b) => b.onclick = () =>
   if (b.dataset.t === "bangdo") loadBangDo();
   if (b.dataset.t === "sangtao") { ST_LOAI = b.dataset.loai || ST_LOAI; ST_XEM = null; loadSangTao(); }
   if (b.dataset.t === "nhansu") loadNhanSu();
-  if (b.dataset.t === "hoso") loadHoSo();
+  if (b.dataset.t === "hoso") { loadHoSo(); loadLuatRieng(); }
 });
 // tab mở sẵn lúc tải trang nằm trong menu con -> cha phải sáng ngay, không đợi click
 document.querySelectorAll("nav button.navparent").forEach((p) =>
@@ -1541,6 +1568,54 @@ $("#dhSoan").onclick = async () => {
     $("#dhSoanNote").innerHTML = "<span style='color:var(--bad)'>" + esc(e.message) + "</span>";
   }
   $("#dhSoan").disabled = false;
+};
+
+// ---- luật caption riêng của page ----
+async function loadLuatRieng() {
+  try {
+    const j = await api("/api/luat_rieng");
+    $("#lrText").value = j.text || "";
+    $("#lrKieu").innerHTML = "Kiểu: " + j.kieu.map((k) =>
+      "<span class='mono'>" + esc(k.ma) + "</span> " + esc(k.ten)).join(" · ")
+      + "<br>Mức: " + j.muc.map((m) => "<span class='mono'>" + esc(m.ma) + "</span>"
+        + (m.chan ? " <b>(không cho đăng)</b>" : "")).join(" · ");
+    veLoiLuat(j);
+  } catch (e) { $("#lrLoi").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+}
+function veLoiLuat(j) {
+  // Luật cú pháp sai bị BỎ QUA chứ không làm chết bộ soi — nên phải nói rõ, không thì
+  // người dùng tưởng luật đang chạy mà thật ra nó bị lờ đi.
+  $("#lrLoi").innerHTML = (j.loi || []).length
+    ? "<div class='violation'><b>" + j.loi.length + " luật bị bỏ qua vì sai cú pháp:</b><br>"
+      + j.loi.map(esc).join("<br>") + "</div>"
+    : "";
+  $("#lrNote").innerHTML = (j.luat || []).length
+    ? "<span class='pill ok'>" + j.luat.length + " luật đang chạy</span>"
+    : "<span class='muted'>chưa có luật riêng nào</span>";
+}
+$("#lrLuu").onclick = async () => {
+  $("#lrLuu").disabled = true;
+  try {
+    const j = await api("/api/luat_rieng", { text: $("#lrText").value });
+    veLoiLuat(j);
+    toast(j.da_xoa ? "Đã gỡ luật riêng." : "Đã lưu luật riêng.");
+  } catch (e) { $("#lrLoi").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+  $("#lrLuu").disabled = false;
+};
+$("#lrMau").onclick = async () => {
+  const j = await api("/api/luat_rieng_mau");
+  // Chèn thêm chứ không đè: người dùng có thể đã gõ dở luật của mình.
+  $("#lrText").value = ($("#lrText").value.trim() ? $("#lrText").value.trimEnd() + "\n\n" : "") + j.text;
+  toast("Đã chèn mẫu — sửa lại rồi bấm Lưu.");
+};
+$("#lrThu").onclick = async () => {
+  try {
+    // Thử với bộ luật ĐANG GÕ, chưa lưu -> sửa luật và thấy kết quả ngay.
+    const j = await api("/api/luat_rieng_thu", { text: $("#lrText").value, caption: $("#lrThuCap").value });
+    $("#lrThuKq").innerHTML = j.vi_pham.length
+      ? "<div class='violation'>" + j.vi_pham.map(esc).join("<br>") + "</div>"
+      : "<div class='clean'>Sạch với " + j.so_luat + " luật riêng. (Luật chung vẫn soi riêng ở tab Quy trình.)</div>";
+  } catch (e) { $("#lrThuKq").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
 };
 
 // ---- không gian (page) ----

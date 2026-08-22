@@ -243,7 +243,7 @@ export const AGENTS = [
       const doc1 = (toc_do) => doan.map((d, i) => {
         const f = path.join(dir, `tieng-${d.thu_tu}.mp3`);
         const r = N.docThanhTieng(d.loi_doc, f, { giong: c.giong, toc_do });
-        return { ...d, tieng: f, giay: r.giay, anh: hs.dl.hoa_si.keyframe.find((k) => k.thu_tu === d.thu_tu)?.file };
+        return { ...d, tieng: f, giay: r.giay, srt: r.srt, anh: hs.dl.hoa_si.keyframe.find((k) => k.thu_tu === d.thu_tu)?.file };
       });
 
       let ds = doc1(0);
@@ -261,9 +261,12 @@ export const AGENTS = [
       }
 
       const tieng = N.noiTieng(ds.map((d) => d.tieng), path.join(dir, "tieng.mp3"));
+      // Phụ đề nối theo thời lượng THẬT của từng đoạn -> khớp đúng file tiếng đã nối.
+      const phu_de = N.noiPhuDe(ds, path.join(dir, "podcast.srt"));
       const video = N.dungPodcast({ doan: ds, tieng: tieng.file, out: path.join(dir, "podcast.mp4") });
       return {
         video: video.file, MB: video.MB, giay: video.giay,
+        phu_de: phu_de.file, so_dong_phu_de: phu_de.so_dong,
         phut_that: +(video.giay / 60).toFixed(2), phut_dat_hang: hs.phut,
         lech_phan_tram: Math.round((video.giay - dich) / dich * 100),
         toc_do_da_chinh: toc_do, giong: c.giong,
@@ -400,6 +403,12 @@ export const AGENTS = [
 
       const goc = ra[0].duong_dan;
       ghiFile(goc.replace(/\.[^.]+$/, ".caption.md"), cap.trim() + "\n");
+      // Podcast: chép phụ đề nằm cạnh mp4 trong inbox để khách tải thẳng lên YouTube.
+      // YouTube nhận .srt, và bản này là mốc THẬT từ edge-tts nên không phải sửa tay.
+      if (hs.loai === "podcast" && hs.dl.thu_am.phu_de) {
+        try { fs.copyFileSync(hs.dl.thu_am.phu_de, goc.replace(/\.[^.]+$/, ".srt")); }
+        catch { /* thiếu phụ đề không đáng chặn bàn giao */ }
+      }
 
       // .notes.md — bước 6 của quy trình đọc file này. ⚠ để dashboard hiện vàng.
       ghiFile(goc.replace(/\.[^.]+$/, ".notes.md"), [
@@ -446,6 +455,7 @@ export const AGENTS = [
           `Nghe hết ${hs.dl.thu_am.phut_that} phút, đối chiếu với .notes.md (luật D23)`,
           "Lên YouTube Studio, tải mp4 lên, BẬT NHÃN AI của YouTube",
           "Dán tiêu đề và mô tả (mốc chương đã tính sẵn theo thời lượng thật)",
+          "Tải luôn file .srt nằm cạnh mp4 — phụ đề đã khớp sẵn, không phải sửa tay",
         ] : [
           "Mở tab Quy trình — file đã nằm sẵn trong inbox",
           "Xem hết video/ảnh, đối chiếu với .notes.md (luật D23)",

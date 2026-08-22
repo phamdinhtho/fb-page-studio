@@ -3,6 +3,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+// Vòng tròn import có chủ ý: luatcaption.mjs cũng import rootDir/ghiFile/boDau từ đây.
+// An toàn vì KHÔNG bên nào đụng bên kia ở CẤP MODULE — cả hai chỉ gọi nhau trong thân
+// hàm, lúc đó cả hai đã nạp xong. Đổi thành gọi ở cấp module là vỡ ngay.
+import * as LR from "./luatcaption.mjs";
 
 const API = "https://graph.facebook.com/v21.0";
 
@@ -410,7 +414,8 @@ const SALES_KD = SALES_PATTERNS.map(([re, msg]) => [khongDau(re), msg]);
 const KNOWLEDGE_KD = KNOWLEDGE_PATTERNS.map(([re, msg]) => [khongDau(re), msg]);
 
 function isHardViolation(warnings) {
-  return warnings.some((w) => w.includes("(A9)") || w.includes("G42/A4") || w.includes("(H-cứng)"));
+  return warnings.some((w) => w.includes("(A9)") || w.includes("G42/A4") || w.includes("(H-cứng)")
+    || w.includes(LR.DAU_CHAN));
 }
 
 function lintCaption(message) {
@@ -430,6 +435,9 @@ function lintCaption(message) {
   for (const [re, msg] of SALES_KD) if (re.test(kd)) warn.push(msg);
   for (const [re, msg] of KNOWLEDGE_KD) if (re.test(kd)) warn.push(msg);
   for (const [re, msg] of ALCOHOL_KD) if (re.test(kd)) warn.push(msg);
+  // Luật riêng của page (13-luat-caption.md) chạy sau luật chung: luật chung đúng cho
+  // mọi page nên không page nào tắt được, luật riêng chỉ chồng thêm.
+  try { warn.push(...LR.soi(message)); } catch { /* file luật hỏng không được làm chết bộ soi */ }
   return [...new Set(warn)];
 }
 

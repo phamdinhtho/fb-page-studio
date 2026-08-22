@@ -1,0 +1,17 @@
+--- GHI CHÚ FILE ---
+Tên gốc      : Unknown.jpg
+Upload lúc   : 18:04:42 21/8/2026 (qua bảng điều khiển)
+Thời điểm file: 18:01:09 21/8/2026
+Dung lượng   : 0.08 MB
+
+NGUỒN GỐC
+  Theo khai báo thường trực của chủ page (19/08/2026): mọi file upload lên đây
+  đều là nội dung do chính chủ page tạo. Xem ghi chú A2 trong 00-RULES.md.
+
+TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG
+  Nội dung của chủ page (khai báo thường trực). Không vi phạm A2, H50.
+
+NGƯỜI TRONG KHUNG (luật 53)
+  ✅ 53b — Mặt của người đóng Tracy (đã đồng ý làm hiện thân công khai).
+     Nhắc: không đổi người; ngoại hình trong 01-identity.md phải khớp người này.
+  (khai lúc 18:04:47 21/8/2026)

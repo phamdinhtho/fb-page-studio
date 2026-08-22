@@ -270,7 +270,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 /* thanh giao việc: mọi thứ trên MỘT hàng, xuống dòng khi hẹp */
 .stbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px}
 .stbar input[type=text],.stbar input:not([type]){flex:1;min-width:180px;margin:0}
-.stbar input[type=number]{width:52px;margin:0;text-align:center}
+.stbar input[type=number]{width:62px;margin:0;text-align:center}
+.stbar select{margin:0;font:inherit;font-size:13px}
 .stbar label{display:inline-flex;align-items:center;gap:5px;margin:0;color:var(--dim)}
 .stbar .sep{width:1px;height:22px;background:var(--line)}
 /* nút chọn Post/Reel dạng gạt */
@@ -373,7 +374,9 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 <nav>
   <div class="navgroup">Đăng bài</div>
   <button data-t="flow"><svg class="ico"><use href="#i-flow"/></svg>Quy trình</button>
-  <button class="on" data-t="sangtao"><svg class="ico"><use href="#i-bolt"/></svg>Sáng tạo</button>
+  <button class="on" data-t="sangtao" data-loai="post"><svg class="ico"><use href="#i-image"/></svg>Post</button>
+  <button data-t="sangtao" data-loai="reel"><svg class="ico"><use href="#i-live"/></svg>Reel</button>
+  <button data-t="sangtao" data-loai="podcast"><svg class="ico"><use href="#i-chat"/></svg>Podcast</button>
   <button data-t="nhansu"><svg class="ico"><use href="#i-shield"/></svg>Nhân sự</button>
   <button data-t="soan"><svg class="ico"><use href="#i-pencil"/></svg>Soạn tay</button>
   <button data-t="compose"><svg class="ico"><use href="#i-bolt"/></svg>Đăng nhanh</button>
@@ -551,14 +554,13 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
   <div id="stWarn"></div>
 
   <div class="card stbar">
-    <div class="seg" id="stLoai">
-      <button class="on" data-loai="post" title="Bài ảnh — rẻ, nhanh"><svg class="ico"><use href="#i-image"/></svg>Post</button>
-      <button data-loai="reel" title="Video hoạt hình 9:16"><svg class="ico"><use href="#i-live"/></svg>Reel</button>
-    </div>
+    <b id="stTenLoai" style="font-size:14.5px;display:inline-flex;align-items:center;gap:7px"></b>
     <span class="sep"></span>
     <input id="stChuDe" placeholder="chủ đề — trống thì agent Ý tưởng tự chọn theo trụ còn thiếu">
-    <label title="Số cảnh / số ảnh"><svg class="ico"><use href="#i-list"/></svg><input id="stSo" type="number" min="1" max="8" value="2"></label>
+    <label id="stSoWrap" title="Số cảnh / số ảnh"><svg class="ico"><use href="#i-list"/></svg><input id="stSo" type="number" min="1" max="8" value="2"></label>
     <label id="stGiayWrap" title="Giây mỗi cảnh" style="display:none"><svg class="ico"><use href="#i-gauge"/></svg><input id="stGiay" type="number" min="3" max="10" value="5"></label>
+    <label id="stPhutWrap" title="Thời lượng, phút" style="display:none"><svg class="ico"><use href="#i-gauge"/></svg><input id="stPhut" type="number" min="1" max="60" value="15"><span class="muted">phút</span></label>
+    <label id="stGiongWrap" title="Giọng đọc" style="display:none"><svg class="ico"><use href="#i-chat"/></svg><select id="stGiong" style="margin:0"></select></label>
     <span class="sep"></span>
     <span id="stGia" class="mono muted" style="font-size:12.5px"></span>
     <span class="sep"></span>
@@ -880,7 +882,7 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   if (b.dataset.t === "state") { renderQuanLy(); loadTinhTien(); }
   if (b.dataset.t === "cauhinh") loadCauHinh();
   if (b.dataset.t === "bangdo") loadBangDo();
-  if (b.dataset.t === "sangtao") loadSangTao();
+  if (b.dataset.t === "sangtao") { ST_LOAI = b.dataset.loai || ST_LOAI; ST_XEM = null; loadSangTao(); }
   if (b.dataset.t === "nhansu") loadNhanSu();
 });
 
@@ -1939,7 +1941,7 @@ const ST_MAU = { xong:"#2ea043", dang_chay:"#d29922", loi:"#f85149", cho:"#6e768
 const ST_CHU = { xong:"xong", dang_chay:"đang chạy", loi:"lỗi", cho:"chờ", bo_qua:"không dùng" };
 // mỗi agent một icon, lấy từ bộ icon có sẵn -> đọc bằng mắt nhanh hơn đọc chữ
 const ST_ICO = { y_tuong:"i-bolt", bien_kich:"i-doc", hoa_si:"i-image", dung_phim:"i-live",
-                 copywriter:"i-pencil", kiem_duyet:"i-shield", ban_giao:"i-send" };
+                 thu_am:"i-chat", copywriter:"i-pencil", kiem_duyet:"i-shield", ban_giao:"i-send" };
 const ico = (n, w) => "<svg class='ico'" + (w ? " style='width:" + w + "px;height:" + w + "px'" : "") + "><use href='#" + n + "'/></svg>";
 const mu = (p) => "/media?path=" + encodeURIComponent(p);
 const stZoom = (p) => { $("#stLbImg").src = mu(p); $("#stLb").classList.add("on"); };
@@ -1981,6 +1983,15 @@ const XEM = {
     + (d.van_de || []).map((v) => "<div class='violation' style='font-size:12.5px'>"
         + ico(ST_ICO[v.buoc] || "i-chevron", 13) + " " + esc(v.mo_ta) + "</div>").join("")
     + (d.ghi_chu_he_thong ? "<div class='muted' style='margin-top:4px;font-size:12px'>⚙ " + esc(d.ghi_chu_he_thong) + "</div>" : ""),
+
+  thu_am: (d) => "<div style='display:flex;gap:8px;align-items:center'>"
+    + "<b>" + d.phut_that + " phút</b><span class='muted'>đặt " + d.phut_dat_hang + "p · lệch "
+    + (d.lech_phan_tram > 0 ? "+" : "") + d.lech_phan_tram + "%"
+    + (d.toc_do_da_chinh ? " · chỉnh tốc độ " + d.toc_do_da_chinh + "%" : "")
+    + " · " + esc(d.giong.replace("vi-VN-", "")) + " · " + d.MB + "MB</span></div>"
+    + "<div class='vghep'><video controls preload='metadata' src='" + mu(d.video) + "'></video></div>"
+    + "<div class='muted' style='margin-top:6px;font-size:12px'>mốc chương</div>"
+    + "<div class='mono' style='font-size:12px'>" + d.moc_chuong.map(esc).join("<br>") + "</div>",
 
   ban_giao: (d) => "<div class='mono' style='font-size:12.5px'>"
     + d.file.map((f) => esc(f.ten) + " · " + f.MB + "MB").join("<br>") + "</div>"
@@ -2061,33 +2072,62 @@ function loadSangTao0() { stVeHoSo(ST_HS_CACHE); }
 async function loadSangTao() {
   try {
     const j = await api("/api/sangtao");
-    ST_CHUOI = j.day_chuyen; ST_HS_CACHE = j.ho_so;
+    ST_CHUOI = j.day_chuyen;
+    // mỗi menu chỉ thấy hồ sơ của loại đó — ba workflow không lẫn nhau
+    ST_HS_CACHE = j.ho_so.filter((h) => h.loai === ST_LOAI);
     const c = j.cau_hinh;
+    stVeThanh();
+    if (j.giong_co_san?.length && !$("#stGiong").options.length)
+      $("#stGiong").innerHTML = j.giong_co_san.map((v) =>
+        "<option value='" + esc(v) + "'" + (v === c.giong ? " selected" : "") + ">"
+        + esc(v.replace("vi-VN-", "").replace("Neural", "")) + "</option>").join("");
     // kênh tính tiền: một chip nhỏ, chi tiết nằm trong tooltip
     $("#stWarn").innerHTML = c.san_sang ? "" :
       "<div class='violation' style='font-size:12.5px'>" + c.thieu.map(esc).join(" · ") + "</div>";
-    stVeHoSo(j.ho_so);
-    if (!ST_XEM && j.ho_so.length) await stXem(j.ho_so[0].id);
+    if (ST_LOAI === "podcast" && !c.co_tts)
+      $("#stWarn").innerHTML = "<div class='violation' style='font-size:12.5px'>Chưa có edge-tts — chạy "
+        + "<span class='mono'>pip3 install --user edge-tts</span> (miễn phí, hai giọng Việt neural, không cần key)</div>";
+    stVeHoSo(ST_HS_CACHE);
+    if (!ST_XEM && ST_HS_CACHE.length) await stXem(ST_HS_CACHE[0].id);
     else if (!ST_XEM) stVeStepper(null);
     stGia();
   } catch (e) { $("#stWarn").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
 }
 
-document.querySelectorAll("#stLoai button").forEach((b) => b.onclick = () => {
-  ST_LOAI = b.dataset.loai;
-  document.querySelectorAll("#stLoai button").forEach((x) => x.classList.toggle("on", x === b));
-  $("#stGiayWrap").style.display = ST_LOAI === "reel" ? "" : "none";
-  $("#stSo").value = ST_LOAI === "post" ? 2 : 4;
-  if (!ST_XEM) stVeStepper(null);
-  stGia();
+// Ba menu, ba workflow riêng. Thanh công cụ chỉ hiện ô của loại đang mở.
+const ST_TEN = {
+  post:    { ten: "Post — ảnh + caption Facebook", ico: "i-image" },
+  reel:    { ten: "Reel — video hoạt hình 9:16", ico: "i-live" },
+  podcast: { ten: "Podcast — video 16:9 có giọng đọc, đăng YouTube", ico: "i-chat" },
+};
+
+function stVeThanh() {
+  const t = ST_TEN[ST_LOAI];
+  $("#stTenLoai").innerHTML = ico(t.ico) + t.ten;
+  const la = (x) => ST_LOAI === x;
+  $("#stSoWrap").style.display    = la("podcast") ? "none" : "";
+  $("#stGiayWrap").style.display  = la("reel") ? "" : "none";
+  $("#stPhutWrap").style.display  = la("podcast") ? "" : "none";
+  $("#stGiongWrap").style.display = la("podcast") ? "" : "none";
+  if (!la("podcast")) $("#stSo").value = la("post") ? 2 : 4;
+}
+
+const stThamSo = () => ({
+  loai: ST_LOAI,
+  chu_de: $("#stChuDe").value.trim(),
+  so_shot: +$("#stSo").value,
+  giay_moi_shot: +$("#stGiay").value,
+  phut: +$("#stPhut").value,
 });
 
 async function stGia() {
   try {
-    const g = await api("/api/sangtao_gia", { loai: ST_LOAI, so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value });
+    const g = await api("/api/sangtao_gia", stThamSo());
     const tip = g.agent_chi_tiet.map((x) => x.ma + " " + x.model + " " + (x.dung_cache ? "(dựng cache)" : "(đọc cache)") + " $" + x.usd).join("\n")
       + (g.so_model > 1 ? "\n\n⚠ đang trộn " + g.so_model + " model — cache là theo từng model nên mỗi model dựng cache riêng. Một model duy nhất rẻ hơn." : "");
     $("#stGia").innerHTML = "<b>$" + g.tong_usd + "</b>"
+      + (g.loai === "podcast" ? " <span class='muted'>" + g.phut + " phút · " + g.so_doan + " đoạn · giọng $0</span>"
+         : g.tong_giay ? " <span class='muted'>" + g.tong_giay + "s video</span>" : "")
       + " <span class='muted'>+$" + g.agent_tru_vao_goi.toFixed(2) + " gói</span>"
       + " <span class='i'" + (g.so_model > 1 ? " style='color:#d29922;border-color:#d29922'" : "")
       + " title='" + esc(tip) + "'>?</span>"
@@ -2097,6 +2137,8 @@ async function stGia() {
 }
 $("#stSo").oninput = stGia;
 $("#stGiay").oninput = stGia;
+$("#stPhut").oninput = stGia;
+$("#stGiong").onchange = stGia;
 $("#stNvMo").onclick = () => {
   const p = $("#stNvPanel");
   p.style.display = p.style.display === "none" ? "" : "none";
@@ -2109,8 +2151,8 @@ function stTheoDoi(id) {
       if (id) { ST_XEM = await api("/api/sangtao_hoso?id=" + encodeURIComponent(id)); stVeStepper(ST_XEM); }
       else {
         const j = await api("/api/sangtao");
-        ST_HS_CACHE = j.ho_so; stVeHoSo(j.ho_so);
-        const dang = j.ho_so.find((h) => Object.values(h.buoc).includes("dang_chay")) || j.ho_so[0];
+        ST_HS_CACHE = j.ho_so.filter((h) => h.loai === ST_LOAI); stVeHoSo(ST_HS_CACHE);
+        const dang = ST_HS_CACHE.find((h) => Object.values(h.buoc).includes("dang_chay")) || ST_HS_CACHE[0];
         if (dang) await stXem(dang.id);
       }
     } catch {}
@@ -2137,8 +2179,7 @@ async function stTiep(id) {
 $("#stThu").onclick = async () => {
   const n = $("#stThu"); n.disabled = true;
   try {
-    const r = await api("/api/sangtao", { loai: ST_LOAI, chu_de: $("#stChuDe").value.trim(),
-      so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value, thu: true });
+    const r = await api("/api/sangtao", { ...stThamSo(), thu: true });
     ST_XEM = null; stVeStepper(null); stVeHoSo(ST_HS_CACHE);
     toast("chạy thử: ước $" + r.gia.tong_usd + " · chưa tiêu đồng nào");
   } catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }
@@ -2146,7 +2187,7 @@ $("#stThu").onclick = async () => {
 };
 
 $("#stGo").onclick = async () => {
-  const g = await api("/api/sangtao_gia", { loai: ST_LOAI, so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value });
+  const g = await api("/api/sangtao_gia", stThamSo());
   if (!confirm("Giao việc thật — tốn khoảng $" + g.tong_usd + " tiền mặt và $"
     + g.agent_tru_vao_goi.toFixed(2) + " trừ vào gói.\n\nTiếp tục?")) return;
   const n = $("#stGo"), cu = n.innerHTML;
@@ -2155,8 +2196,7 @@ $("#stGo").onclick = async () => {
   $("#stStepper").innerHTML = "<div class='muted'>7 agent chạy lần lượt, mất vài phút. Kết quả hiện dần ở đây.</div>";
   stTheoDoi(null);
   try {
-    const r = await api("/api/sangtao", { loai: ST_LOAI, chu_de: $("#stChuDe").value.trim(),
-      so_shot: +$("#stSo").value, giay_moi_shot: +$("#stGiay").value });
+    const r = await api("/api/sangtao", stThamSo());
     await stXem(r.id);
     toast(r.da_xong ? "bàn giao xong — duyệt ở tab Quy trình" : "dừng giữa đường, xem mắt xích đỏ");
   } catch (e) { toast("<span style='color:#f85149'>" + esc(e.message) + "</span>"); }

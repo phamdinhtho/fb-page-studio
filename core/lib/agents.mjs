@@ -60,6 +60,34 @@ const S_KICHBAN = {
   },
 };
 
+const S_KICHBAN_PODCAST = {
+  type: "object", additionalProperties: false, required: ["tieu_de", "doan"],
+  properties: {
+    tieu_de: { type: "string", description: "Tên nội bộ, ngắn, dùng đặt tên file" },
+    doan: {
+      type: "array", description: "Các đoạn của tập podcast, đúng thứ tự",
+      items: {
+        type: "object", additionalProperties: false,
+        required: ["thu_tu", "tieu_de_doan", "loi_doc", "anh_prompt"],
+        properties: {
+          thu_tu: { type: "integer" },
+          tieu_de_doan: { type: "string", description: "Tên đoạn, ngắn — dùng làm mốc chương YouTube" },
+          loi_doc: { type: "string", description: "LỜI ĐỌC tiếng Việt, viết để NGHE không phải để đọc: câu ngắn, không gạch đầu dòng, không dấu ngoặc, không ký hiệu. Số viết thành chữ" },
+          anh_prompt: { type: "string", description: "Prompt sinh ảnh cho đoạn này, TIẾNG ANH, ngang 16:9, kết thúc bằng đúng câu style lock" },
+        },
+      },
+    },
+  },
+};
+
+const S_YOUTUBE = {
+  type: "object", additionalProperties: false, required: ["tieu_de_youtube", "mo_ta"],
+  properties: {
+    tieu_de_youtube: { type: "string", description: "Tiêu đề YouTube, tối đa 100 ký tự, tiếng Việt, không clickbait" },
+    mo_ta: { type: "string", description: "Mô tả YouTube. Hai ba câu giới thiệu, rồi để nguyên dòng [MOC_CHUONG] để hệ thống chèn mốc chương, rồi dòng nhãn AI" },
+  },
+};
+
 const S_CAPTION = {
   type: "object", additionalProperties: false, required: ["caption"],
   properties: { caption: { type: "string", description: "Caption tiếng Việt đăng Facebook" } },
@@ -125,6 +153,27 @@ export const AGENTS = [
     async chay(hs) {
       const y = hs.dl.y_tuong.da_chon;
       const sua = hs.sua?.bien_kich;
+      if (hs.loai === "podcast") {
+        const c = N.cauHinh();
+        const tong_chu = Math.round(hs.phut * c.chu_moi_phut);
+        const so_doan = Math.min(8, Math.max(3, Math.round(hs.phut / 2.5)));
+        return N.goiClaude({
+          vai: vaiCua("bien_kich"), model: N.modelCua("bien_kich"),
+          viec: `Viết kịch bản một tập PODCAST dài ${hs.phut} phút cho: "${y.tieu_de}" — ${y.mo_ta}\n`
+            + `Trụ: ${y.tru}\n\n`
+            + `NGÂN SÁCH CHỮ: tổng khoảng ${tong_chu} chữ, chia thành ${so_doan} đoạn `
+            + `(mỗi đoạn ~${Math.round(tong_chu / so_doan)} chữ). Máy đọc ${c.chu_moi_phut} chữ/phút `
+            + `nên viết đủ chữ mới đủ thời lượng — viết thiếu là tập bị ngắn.\n\n`
+            + "LỜI ĐỌC phải viết ĐỂ NGHE, không phải để đọc bằng mắt:\n"
+            + "· câu ngắn, một ý một câu\n"
+            + "· không gạch đầu dòng, không dấu ngoặc, không ký hiệu, không emoji\n"
+            + "· số viết thành chữ: \"hai giờ sáng\" không phải \"2h\"\n"
+            + "· không nói \"như đã nói ở trên\" — người nghe không thấy phía trên\n\n"
+            + `Mỗi anh_prompt là ảnh NGANG 16:9, kết thúc bằng đúng câu style lock:\n"${N.styleLock()}"\n\n`
+            + (sua ? `LÀM LẠI — kiểm duyệt đã trả về:\n${sua}\n\n` : ""),
+          schema: S_KICHBAN_PODCAST, ten_tool: "viet_kich_ban_podcast",
+        });
+      }
       return N.goiClaude({
         vai: vaiCua("bien_kich"), model: N.modelCua("bien_kich"),
         viec: `Viết kịch bản ${hs.so_shot} cảnh cho: "${y.tieu_de}" — ${y.mo_ta}\n`
@@ -145,7 +194,8 @@ export const AGENTS = [
       const refs = N.sheetNhanVat();
       const ra = [];
       let nha = null;
-      for (const canh of hs.dl.bien_kich.canh) {
+      const khung = hs.loai === "podcast" ? hs.dl.bien_kich.doan : hs.dl.bien_kich.canh;
+      for (const canh of khung) {
         const a = await N.sinhAnh({ prompt: canh.anh_prompt, refs });
         nha = a.nha;
         const f = path.join(dir, `keyframe-${canh.thu_tu}.jpg`);
@@ -179,11 +229,73 @@ export const AGENTS = [
     },
   },
   {
+    ma: "thu_am", ten: "Thu âm & dựng", claude: false, chi_loai: "podcast",
+    doc: ["lời đọc từng đoạn", "ảnh từng đoạn"],
+    ra: "mp4 1920×1080 có giọng đọc + waveform, kèm mốc chương",
+    mo_ta: "edge-tts đọc từng đoạn, đo thời lượng thật, nhắm đúng số phút đặt hàng rồi dựng video",
+    async chay(hs, { dir }) {
+      const c = N.cauHinh();
+      const doan = hs.dl.bien_kich.doan;
+      const dich = hs.phut * 60;
+
+      // Đọc một lượt ở tốc độ mặc định để biết thời lượng thật.
+      const doc1 = (toc_do) => doan.map((d, i) => {
+        const f = path.join(dir, `tieng-${d.thu_tu}.mp3`);
+        const r = N.docThanhTieng(d.loi_doc, f, { giong: c.giong, toc_do });
+        return { ...d, tieng: f, giay: r.giay, anh: hs.dl.hoa_si.keyframe.find((k) => k.thu_tu === d.thu_tu)?.file };
+      });
+
+      let ds = doc1(0);
+      let tong = ds.reduce((t, d) => t + d.giay, 0);
+      let toc_do = 0;
+
+      // Lệch quá 15% thì đọc lại một lần với tốc độ đã chỉnh. Đọc lại miễn phí và
+      // chạy cục bộ, nên rẻ hơn nhiều so với bắt Biên kịch viết lại.
+      if (Math.abs(tong - dich) / dich > 0.15) {
+        toc_do = Math.max(-20, Math.min(20, Math.round((tong / dich - 1) * 100)));
+        if (toc_do !== 0) {
+          ds = doc1(toc_do);
+          tong = ds.reduce((t, d) => t + d.giay, 0);
+        }
+      }
+
+      const tieng = N.noiTieng(ds.map((d) => d.tieng), path.join(dir, "tieng.mp3"));
+      const video = N.dungPodcast({ doan: ds, tieng: tieng.file, out: path.join(dir, "podcast.mp4") });
+      return {
+        video: video.file, MB: video.MB, giay: video.giay,
+        phut_that: +(video.giay / 60).toFixed(2), phut_dat_hang: hs.phut,
+        lech_phan_tram: Math.round((video.giay - dich) / dich * 100),
+        toc_do_da_chinh: toc_do, giong: c.giong,
+        moc_chuong: N.mocChuong(ds),
+        doan: ds.map((d) => ({ thu_tu: d.thu_tu, tieu_de_doan: d.tieu_de_doan, giay: d.giay,
+          so_chu: d.loi_doc.trim().split(/\s+/).length })),
+      };
+    },
+  },
+  {
     ma: "copywriter", ten: "Copywriter", claude: true,
     mo_ta: "Viết caption đúng giọng, tự soi lint và tự sửa nếu vi phạm cứng",
     vai_goc: VAI.copywriter, doc: ["08-post-templates.md", "02-voice-and-tone.md", "kịch bản"], ra: "caption đã qua lint",
     async chay(hs) {
       const y = hs.dl.y_tuong.da_chon;
+      if (hs.loai === "podcast") {
+        const r = await N.goiClaude({
+          vai: vaiCua("copywriter"), model: N.modelCua("copywriter"),
+          viec: `Viết tiêu đề và mô tả YouTube cho tập podcast "${y.tieu_de}".\n\n`
+            + `Các đoạn:\n${hs.dl.bien_kich.doan.map((d) => `${d.thu_tu}. ${d.tieu_de_doan}`).join("\n")}\n\n`
+            + `Dài ${hs.dl.thu_am?.phut_that ?? hs.phut} phút.\n\n`
+            + "Trong mô tả, để nguyên một dòng chỉ có [MOC_CHUONG] — hệ thống sẽ thay bằng mốc chương thật.\n"
+            + "Kết mô tả bằng dòng nhãn AI (luật A1).\n"
+            + (hs.sua?.copywriter ? `LÀM LẠI — kiểm duyệt trả về:\n${hs.sua.copywriter}\n` : ""),
+          schema: S_YOUTUBE, ten_tool: "viet_youtube",
+        });
+        // Thay [MOC_CHUONG] bằng mốc tính từ thời lượng THẬT
+        const moc = (hs.dl.thu_am?.moc_chuong || []).join("\n");
+        const mo_ta = r.mo_ta.includes("[MOC_CHUONG]")
+          ? r.mo_ta.replace("[MOC_CHUONG]", moc)
+          : `${r.mo_ta}\n\n${moc}`;
+        return { ...r, mo_ta, caption: `${r.tieu_de_youtube}\n\n${mo_ta}`, lint: [], sua_lan: 0 };
+      }
       const canh = hs.dl.bien_kich.canh.map((c) => `${c.thu_tu}. ${c.anh_prompt}`).join("\n");
       const sua = hs.sua?.copywriter;
       let viec = `Viết caption cho bài "${y.tieu_de}".\n\nNội dung video/ảnh gồm các cảnh:\n${canh}\n\n`
@@ -208,6 +320,27 @@ export const AGENTS = [
     vai_goc: VAI.kiem_duyet, doc: ["keyframe (xem bằng mắt máy)", "caption", "kết quả lint", "00-RULES.md"], ra: "điểm /10 + mắt xích phải làm lại",
     async chay(hs) {
       const anh_file = (hs.dl.hoa_si?.keyframe || []).slice(0, 6).map((k) => k.file);
+      if (hs.loai === "podcast") {
+        const t = hs.dl.thu_am;
+        return N.goiClaude({
+          vai: vaiCua("kiem_duyet"), model: N.modelCua("kiem_duyet"),
+          viec: `Đây là ${anh_file.length} ảnh của tập podcast "${hs.dl.bien_kich.tieu_de}".\n\n`
+            + `Thời lượng: ${t.phut_that} phút — đặt hàng ${t.phut_dat_hang} phút, lệch ${t.lech_phan_tram}%`
+            + (t.toc_do_da_chinh ? ` (đã chỉnh tốc độ đọc ${t.toc_do_da_chinh}%)` : "") + "\n\n"
+            + `Mốc chương:\n${t.moc_chuong.join("\n")}\n\n`
+            + `Lời đọc từng đoạn:\n${hs.dl.bien_kich.doan.map((d) => `[${d.tieu_de_doan}]\n${d.loi_doc}`).join("\n\n")}\n\n`
+            + "Soi đúng 6 thứ:\n"
+            + "1. Lời đọc có viết ĐỂ NGHE không — câu dài quá, có dấu ngoặc, có ký hiệu, có số "
+            + "viết bằng chữ số, có câu kiểu \"như đã nói ở trên\"? Những cái đó máy đọc ra sẽ dở.\n"
+            + "2. Thời lượng có lệch quá xa đơn đặt hàng không (trên 20% là chưa đạt, thuộc bien_kich)?\n"
+            + "3. Ảnh từng đoạn có khớp nội dung đoạn đó không? Có chữ méo trong hình không?\n"
+            + "4. Có giọng AI trong lời đọc không (luật C17)? Mô tả có nhãn AI chưa (luật A1)?\n"
+            + "5. **NGUYÊN BẢN (E33)** — tập này có chi tiết nào chỉ có ở nó, hay là khuôn chung?\n"
+            + "6. Vi phạm luật nào khác của page? Đặc biệt E30, E34.\n\n"
+            + "Vấn đề thuộc mắt xích nào thì ghi rõ: bien_kich · hoa_si · copywriter.",
+          schema: S_DUYET, ten_tool: "duyet", anh_file,
+        });
+      }
       const vp = lintCaption(hs.dl.copywriter.caption);
       return N.goiClaude({
         vai: vaiCua("kiem_duyet"), model: N.modelCua("kiem_duyet"),
@@ -242,7 +375,13 @@ export const AGENTS = [
       const kb = hs.dl.bien_kich, cap = hs.dl.copywriter.caption, duyet = hs.dl.kiem_duyet;
       const ra = [];
 
-      if (hs.loai === "reel") {
+      if (hs.loai === "podcast") {
+        ra.push(nhanUpload({
+          ten_goc: `${kb.tieu_de}.mp4`, bytes: fs.readFileSync(hs.dl.thu_am.video),
+          boi_canh: kb.tieu_de, nguon: "ai",
+          ai_model: `${c.fal_anh} + edge-tts ${hs.dl.thu_am.giong}`, trong_khung: "khong_mat",
+        }));
+      } else if (hs.loai === "reel") {
         ra.push(nhanUpload({
           ten_goc: `${kb.tieu_de}.mp4`, bytes: fs.readFileSync(hs.dl.dung_phim.video),
           boi_canh: kb.tieu_de, nguon: "ai", ai_model: c.fal_video, trong_khung: "khong_mat",
@@ -268,7 +407,11 @@ export const AGENTS = [
         `Nhận xét: ${duyet.nhan_xet}`,
         ...(duyet.van_de || []).map((v) => `  · còn vướng [${v.buoc}]: ${v.mo_ta}`), "",
         "Video/ảnh ĐÁNG LẼ thể hiện các cảnh sau — đối chiếu lại:", "",
-        ...kb.canh.map((k) => `${k.thu_tu}. ${k.anh_prompt}\n   chuyển động: ${k.chuyen_dong}`),
+        ...(hs.loai === "podcast"
+          ? [`Dài ${hs.dl.thu_am.phut_that} phút (đặt hàng ${hs.phut}, lệch ${hs.dl.thu_am.lech_phan_tram}%)`,
+             `Giọng: ${hs.dl.thu_am.giong}`, "", ...hs.dl.thu_am.moc_chuong,
+             "", "ĐĂNG LÊN YOUTUBE, không phải Facebook. Nhớ bật nhãn AI của YouTube."]
+          : kb.canh.map((k) => `${k.thu_tu}. ${k.anh_prompt}\n   chuyển động: ${k.chuyen_dong}`)),
       ].join("\n") + "\n");
 
       // phiếu: giữ lịch sử CHỮ (media đã bị .gitignore chặn)
@@ -281,8 +424,12 @@ export const AGENTS = [
         `- kiểm duyệt: ${duyet.diem}/10 ${duyet.dat ? "đạt" : "chưa đạt"}`,
         `- vòng sửa: ${hs.vong}`, `- chi phí: $${hs.chi_phi.toFixed(3)}`, "",
         "## Caption", "", cap, "",
-        "## Cảnh", "",
-        ...kb.canh.flatMap((k) => [`**${k.thu_tu}.** ${k.anh_prompt}`, `> ${k.chuyen_dong}`, ""]),
+        hs.loai === "podcast" ? "## Đoạn" : "## Cảnh", "",
+        ...(hs.loai === "podcast"
+          ? hs.dl.bien_kich.doan.flatMap((d) => [
+              `**${d.thu_tu}. ${d.tieu_de_doan}** — ${d.loi_doc.trim().split(/\s+/).length} chữ`,
+              "", d.loi_doc, ""])
+          : kb.canh.flatMap((k) => [`**${k.thu_tu}.** ${k.anh_prompt}`, `> ${k.chuyen_dong}`, ""])),
         "## Ý tưởng đã loại", "",
         ...hs.dl.y_tuong.y_tuong.filter((_, i) => i !== hs.dl.y_tuong.chon)
           .map((y) => `- ~~${y.tieu_de}~~ — ${y.mo_ta}`),
@@ -291,7 +438,12 @@ export const AGENTS = [
       return {
         file: ra.map((r) => ({ ten: r.ten, duong_dan: r.duong_dan, MB: r.MB })),
         phieu,
-        khach_lam_gi: [
+        khach_lam_gi: hs.loai === "podcast" ? [
+          "Mở tab Quy trình — file mp4 đã nằm sẵn trong inbox",
+          `Nghe hết ${hs.dl.thu_am.phut_that} phút, đối chiếu với .notes.md (luật D23)`,
+          "Lên YouTube Studio, tải mp4 lên, BẬT NHÃN AI của YouTube",
+          "Dán tiêu đề và mô tả (mốc chương đã tính sẵn theo thời lượng thật)",
+        ] : [
           "Mở tab Quy trình — file đã nằm sẵn trong inbox",
           "Xem hết video/ảnh, đối chiếu với .notes.md (luật D23)",
           "Bấm Copy caption + Mở file, đăng trên app Facebook, GẮN NHẠC, BẬT NHÃN AI",
@@ -359,7 +511,7 @@ export function dsNhanSu() {
 
 const TIM = (ma) => AGENTS.find((a) => a.ma === ma);
 // làm lại mắt xích nào thì những mắt xích ăn theo cũng phải làm lại
-const PHU_THUOC = { bien_kich: ["hoa_si", "dung_phim"], hoa_si: ["dung_phim"], copywriter: [] };
+const PHU_THUOC = { bien_kich: ["hoa_si", "dung_phim", "thu_am"], hoa_si: ["dung_phim", "thu_am"], copywriter: [] };
 
 // ---------------------------------------------------------------- hồ sơ
 export function dsHoSo() {
@@ -384,8 +536,9 @@ export function xoaHoSo(id) {
   return { da_xoa: id };
 }
 
-function taoHoSo({ loai, chu_de, so_shot, giay_moi_shot }) {
-  const g = N.uocGia({ loai, so_shot, giay_moi_shot });
+function taoHoSo({ loai, chu_de, so_shot, giay_moi_shot, phut }) {
+  const c = N.cauHinh();
+  const g = N.uocGia({ loai, so_shot, giay_moi_shot, phut });
   const d = new Date();
   const goc = `${d.toISOString().slice(0, 10)}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
   let id = goc, i = 2;
@@ -393,6 +546,7 @@ function taoHoSo({ loai, chu_de, so_shot, giay_moi_shot }) {
   fs.mkdirSync(path.join(XUONG(), id), { recursive: true });
   const hs = {
     id, loai, chu_de: chu_de || null, so_shot: g.so_shot, giay_moi_shot: g.giay_moi_shot,
+    phut: loai === "podcast" ? (+phut > 0 ? +phut : c.phut_mac_dinh) : null,
     tao_luc: nay(), cap_nhat: nay(), vong: 0, lan_dung_phim: 0, chi_phi: 0,
     uoc_gia: g, buoc: {}, dl: {}, sua: {},
   };
@@ -412,7 +566,8 @@ function giaBuoc(hs, ma) {
     const goc = da_goi === 0 ? c.gia_agent_dau : c.gia_agent_sau;
     return +(goc * N.heSoModel(N.modelCua(ma))).toFixed(4);
   }
-  if (ma === "hoa_si") return hs.so_shot * c.gia_anh;
+  if (ma === "thu_am") return 0;   // edge-tts + ffmpeg đều miễn phí, chạy cục bộ
+  if (ma === "hoa_si") return (hs.loai === "podcast" ? (hs.dl.bien_kich?.doan?.length || 6) : hs.so_shot) * c.gia_anh;
   if (ma === "dung_phim") return hs.so_shot * hs.giay_moi_shot * c.gia_giay;
   return 0;
 }
@@ -450,27 +605,40 @@ async function chayBuoc(hs, ma) {
  * Chạy dây chuyền. Gọi lại nhiều lần là an toàn — mắt xích nào "xong" thì bỏ qua,
  * nên agent gãy giữa đường chỉ cần gọi lại là chạy tiếp từ đúng chỗ gãy.
  */
-export async function chayWorkflow({ loai = "reel", chu_de, so_shot, giay_moi_shot, id, thu = false } = {}) {
-  if (!["post", "reel"].includes(loai)) throw new Error(`loai phải là "post" hoặc "reel", nhận "${loai}"`);
+export async function chayWorkflow({ loai = "reel", chu_de, so_shot, giay_moi_shot, phut, id, thu = false } = {}) {
+  if (!["post", "reel", "podcast"].includes(loai))
+    throw new Error(`loai phải là "post", "reel" hoặc "podcast", nhận "${loai}"`);
   const c = N.cauHinh();
-  const g = N.uocGia({ loai, so_shot, giay_moi_shot });
+  const g = N.uocGia({ loai, so_shot, giay_moi_shot, phut });
+  if (loai === "podcast" && !c.co_tts)
+    throw new Error("Podcast cần edge-tts — chạy `pip3 install --user edge-tts`. Miễn phí, hai giọng Việt neural, không cần key.");
 
   if (thu || !c.san_sang) {
     return {
       thu: true, loai, chu_de: chu_de || null, gia: g, thieu: c.thieu,
-      day_chuyen: AGENTS.filter((a) => !a.chi_loai || a.chi_loai === loai).map((a) => ({
-        ma: a.ma, ten: a.ten, mo_ta: a.mo_ta,
-        dung: a.claude ? `Claude ${c.model}` : a.ma === "hoa_si" ? c.fal_anh : a.ma === "dung_phim" ? `${c.fal_video} + ffmpeg` : "cục bộ",
-        chi_phi: a.claude ? c.gia_agent : a.ma === "hoa_si" ? +(g.so_shot * c.gia_anh).toFixed(3)
-          : a.ma === "dung_phim" ? +g.chi_tiet.video.toFixed(3) : 0,
-      })),
+      day_chuyen: AGENTS.filter((a) => !a.chi_loai || a.chi_loai === loai).map((a) => {
+        const chi = g.agent_chi_tiet.find((x) => x.ma === a.ma);
+        return {
+          ma: a.ma, ten: a.ten, mo_ta: a.mo_ta,
+          dung: a.claude ? N.modelCua(a.ma)
+            : a.ma === "hoa_si" ? (c.nha_anh === "cloudflare" ? "@cf/black-forest-labs/flux-1-schnell"
+                : c.nha_anh === "pollinations" ? "pollinations (sana)" : c.fal_anh)
+            : a.ma === "dung_phim" ? `${c.fal_video} + ffmpeg`
+            : a.ma === "thu_am" ? `edge-tts ${c.giong} + ffmpeg (miễn phí)`
+            : "cục bộ",
+          chi_phi: chi ? chi.usd
+            : a.ma === "hoa_si" ? +(g.so_shot * c.gia_anh).toFixed(4)
+            : a.ma === "dung_phim" ? +g.chi_tiet.video.toFixed(3) : 0,
+          dung_cache: chi?.dung_cache ?? null,
+        };
+      }),
       ghi_chu: c.san_sang ? "Chạy thử — chưa gọi API, chưa tiêu đồng nào."
         : "CHƯA CHẠY THẬT ĐƯỢC — còn thiếu cấu hình ở trên.",
     };
   }
   if (g.vuot_tran) throw new Error(`Ước $${g.tong_usd}, vượt trần $${g.tran_ngay}/ngày. Giảm số cảnh hoặc nâng SANGTAO_TRAN_NGAY.`);
 
-  let hs = id ? docHoSo(id) : taoHoSo({ loai, chu_de, so_shot, giay_moi_shot });
+  let hs = id ? docHoSo(id) : taoHoSo({ loai, chu_de, so_shot, giay_moi_shot, phut });
 
   for (let an_toan = 0; an_toan < 40; an_toan++) {
     const ke = AGENTS.find((a) => hs.buoc[a.ma].trang_thai === "cho" || hs.buoc[a.ma].trang_thai === "loi");
@@ -507,6 +675,9 @@ export async function chayWorkflow({ loai = "reel", chu_de, so_shot, giay_moi_sh
     da_xong: hs.buoc.ban_giao.trang_thai === "xong",
     id: hs.id, loai: hs.loai, vong: hs.vong, chi_phi: hs.chi_phi,
     tieu_de: hs.dl.bien_kich?.tieu_de, caption: hs.dl.copywriter?.caption,
+    phut: hs.phut, thu_am: hs.dl.thu_am ? {
+      phut_that: hs.dl.thu_am.phut_that, lech_phan_tram: hs.dl.thu_am.lech_phan_tram,
+      giong: hs.dl.thu_am.giong, moc_chuong: hs.dl.thu_am.moc_chuong, MB: hs.dl.thu_am.MB } : null,
     kiem_duyet: hs.dl.kiem_duyet, ban_giao: hs.dl.ban_giao,
     buoc: AGENTS.map((a) => ({ ma: a.ma, ten: a.ten, ...hs.buoc[a.ma] })),
   };

@@ -93,6 +93,7 @@ const ROUTES = {
       post: ST.uocGia({ loai: "post", so_shot: 2 }),
       reel: ST.uocGia({ loai: "reel", so_shot: 4, giay_moi_shot: 5 }),
     },
+    giong_co_san: ST.giongCoSan(),
     day_chuyen: AG.AGENTS.map((a) => ({
       ma: a.ma, ten: a.ten, mo_ta: a.mo_ta, claude: !!a.claude, chi_loai: a.chi_loai || null,
       vai: a.vai || null, doc: a.doc || [], ra: a.ra || null, dat_tien: !!a.dat_tien,

@@ -140,6 +140,12 @@ export function cauHinh() {
     gia_agent_dau: SO(e.SANGTAO_GIA_AGENT_DAU, 0.13),  // lượt đầu: dựng cache bộ luật
     gia_agent_sau: SO(e.SANGTAO_GIA_AGENT_SAU, 0.013), // các lượt sau: đọc cache
     tran_ngay: SO(e.SANGTAO_TRAN_NGAY, 2),    // USD/ngày — chặn cứng để không vỡ ví
+    // Podcast: giọng đọc bằng edge-tts (miễn phí, không cần key)
+    giong: e.SANGTAO_GIONG || "vi-VN-HoaiMyNeural",   // hoặc vi-VN-NamMinhNeural
+    // Đo thật 21/08/2026 với HoaiMyNeural ở tốc độ mặc định. Dùng để agent Biên kịch
+    // biết viết bao nhiêu chữ cho đúng thời lượng đặt hàng.
+    chu_moi_phut: SO(e.SANGTAO_CHU_MOI_PHUT, 183),
+    phut_mac_dinh: SO(e.SANGTAO_PHUT, 15),
     vong_sua_toi_da: SO(e.SANGTAO_VONG_SUA, 2),
   };
   const thieu = [];
@@ -152,7 +158,9 @@ export function cauHinh() {
     thieu.push("CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN — lấy ở dash.cloudflare.com, "
       + "10.000 neuron/ngày miễn phí (~2.000 ảnh), không cần thẻ");
   if (!coFfmpeg()) thieu.push("ffmpeg — `brew install ffmpeg`");
+  // edge-tts chỉ cần cho podcast, nên không chặn Post/Reel
   return { ...c, co_anthropic: c.kenh === "agent-sdk" || coCredential(e), co_fal: !!e.FAL_KEY,
+    co_tts: coTTS(),
     co_video: !!e.FAL_KEY,   // chỉ fal sinh được video — không có nhà miễn phí nào thay được
     co_cf: !!(e.CLOUDFLARE_ACCOUNT_ID && e.CLOUDFLARE_API_TOKEN),
     co_ffmpeg: coFfmpeg(),
@@ -162,9 +170,13 @@ export function cauHinh() {
     thieu, san_sang: thieu.length === 0 };
 }
 
-export function uocGia({ loai, so_shot, giay_moi_shot }) {
+export function uocGia({ loai, so_shot, giay_moi_shot, phut }) {
   const c = cauHinh();
-  const n = SO(so_shot, loai === "post" ? 2 : 4);
+  const p = loai === "podcast" ? SO(phut, c.phut_mac_dinh) : null;
+  // podcast: một ảnh mỗi đoạn, số đoạn suy từ số phút
+  const n = loai === "podcast"
+    ? Math.min(8, Math.max(3, Math.round(p / 2.5)))
+    : SO(so_shot, loai === "post" ? 2 : 4);
   const g = SO(giay_moi_shot, 5);
   // 4 agent Claude. Đo thật 21/08/2026: prompt cache là THEO TỪNG MODEL — mỗi model
   // xuất hiện trong dây chuyền phải tự dựng cache cho ~12.6k token bộ luật một lần,
@@ -188,7 +200,10 @@ export function uocGia({ loai, so_shot, giay_moi_shot }) {
   const tong = +(agent_tien_mat + anh + video).toFixed(3);
   return {
     loai, so_shot: n, giay_moi_shot: g, kenh: c.kenh,
-    tong_giay: loai === "reel" ? n * g : 0,
+    phut: p, so_doan: loai === "podcast" ? n : null,
+    // giọng đọc bằng edge-tts + dựng bằng ffmpeg: cả hai miễn phí, chạy cục bộ
+    tieng_usd: loai === "podcast" ? 0 : null,
+    tong_giay: loai === "reel" ? n * g : loai === "podcast" ? Math.round(p * 60) : 0,
     chi_tiet: { agent: +agent_tien_mat.toFixed(3), anh: +anh.toFixed(3), video: +video.toFixed(3) },
     agent_chi_tiet,
     so_model: da_dung_cache.size,
@@ -485,6 +500,94 @@ export function ghepClip(files) {
     ], { stdio: ["ignore", "ignore", "pipe"] });
     return fs.readFileSync(out);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+// ---- Giọng đọc: edge-tts ------------------------------------------------------
+// Miễn phí, không cần key, có hai giọng Việt neural. Đổi lại: nó dùng endpoint
+// KHÔNG chính thức của Microsoft nên có thể đứt bất cứ lúc nào — không phải hợp đồng.
+export function coTTS() {
+  try { execFileSync("python3", ["-m", "edge_tts", "--help"], { stdio: "ignore" }); return true; }
+  catch { return false; }
+}
+
+export const giongCoSan = () => {
+  try {
+    return execFileSync("python3", ["-m", "edge_tts", "--list-voices"], { encoding: "utf8" })
+      .split("\n").filter((d) => /^vi-VN/.test(d)).map((d) => d.trim().split(/\s+/)[0]);
+  } catch { return []; }
+};
+
+/** Đọc một đoạn thành mp3. `toc_do` dạng -10 / +5 (phần trăm). */
+export function docThanhTieng(loi, file, { giong, toc_do = 0 } = {}) {
+  if (!coTTS()) throw new Error("Chưa có edge-tts — chạy `pip3 install --user edge-tts` "
+    + "(miễn phí, có hai giọng Việt neural, không cần key)");
+  const args = ["-m", "edge_tts", "--voice", giong || cauHinh().giong, "--text", loi, "--write-media", file];
+  if (toc_do) args.push(`--rate=${toc_do > 0 ? "+" : ""}${toc_do}%`);
+  execFileSync("python3", args, { stdio: ["ignore", "ignore", "pipe"] });
+  if (!fs.existsSync(file) || fs.statSync(file).size < 1000) throw new Error("edge-tts trả file rỗng");
+  return { file, giay: doThoiLuong(file) };
+}
+
+/** Thời lượng thật của một file audio/video, bằng ffprobe. */
+export function doThoiLuong(file) {
+  const s = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration",
+    "-of", "csv=p=0", file], { encoding: "utf8" }).trim();
+  return +(+s).toFixed(2);
+}
+
+/** Nối nhiều mp3 thành một, giữ nguyên thứ tự. */
+export function noiTieng(files, out) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "noitieng-"));
+  try {
+    const ds = path.join(tmp, "ds.txt");
+    fs.writeFileSync(ds, files.map((f) => `file '${f.replace(/'/g, "'\\''")}'`).join("\n"));
+    execFileSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", ds,
+      "-c:a", "libmp3lame", "-q:a", "4", out], { stdio: ["ignore", "ignore", "pipe"] });
+    return { file: out, giay: doThoiLuong(out) };
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+/**
+ * Dựng video podcast cho YouTube: mỗi đoạn một ảnh, nối lại, phủ waveform lên,
+ * ghép tiếng. Ra 1920×1080.
+ */
+export function dungPodcast({ doan, tieng, out }) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "podcast-"));
+  try {
+    // 1. mỗi đoạn -> một khúc video im lặng dài đúng bằng đoạn tiếng của nó
+    const khuc = doan.map((d, i) => {
+      const f = path.join(tmp, `k${i}.mp4`);
+      execFileSync("ffmpeg", ["-y", "-loop", "1", "-i", d.anh, "-t", String(d.giay),
+        "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=25,setsar=1",
+        "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-an", f],
+        { stdio: ["ignore", "ignore", "pipe"] });
+      return f;
+    });
+    // 2. nối các khúc
+    const hinh = path.join(tmp, "hinh.mp4");
+    const ds = path.join(tmp, "ds.txt");
+    fs.writeFileSync(ds, khuc.map((f) => `file '${f}'`).join("\n"));
+    execFileSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", ds, "-c", "copy", hinh],
+      { stdio: ["ignore", "ignore", "pipe"] });
+    // 3. phủ waveform + ghép tiếng
+    execFileSync("ffmpeg", ["-y", "-i", hinh, "-i", tieng,
+      "-filter_complex", "[1:a]showwaves=s=1920x200:mode=cline:colors=0xffcc66@0.85:rate=25[wv];"
+        + "[0:v][wv]overlay=0:H-240:shortest=1[v]",
+      "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "22",
+      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest",
+      "-movflags", "+faststart", out], { stdio: ["ignore", "ignore", "pipe"] });
+    return { file: out, giay: doThoiLuong(out), MB: +(fs.statSync(out).size / 1048576).toFixed(2) };
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+/** Mốc chương cho mô tả YouTube, tính từ thời lượng THẬT của từng đoạn. */
+export function mocChuong(doan) {
+  let t = 0;
+  return doan.map((d) => {
+    const m = Math.floor(t / 60), s = Math.floor(t % 60);
+    t += d.giay;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} ${d.tieu_de_doan}`;
+  });
 }
 
 // ---- nhân vật: character sheet (luật B10) ----

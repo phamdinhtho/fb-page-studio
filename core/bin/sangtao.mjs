@@ -3,6 +3,7 @@
 //
 //   node core/bin/sangtao.mjs reel     --chu-de "..." [--canh 4] [--giay 5] [--thu]
 //   node core/bin/sangtao.mjs post     --chu-de "..." [--anh 2] [--thu]
+//   node core/bin/sangtao.mjs podcast  --chu-de "..." [--phut 15] [--thu]
 //   node core/bin/sangtao.mjs tiep     --id 2026-08-21-0600        # chạy tiếp hồ sơ gãy
 //   node core/bin/sangtao.mjs lai      --id ... --buoc copywriter [--ghi-chu "..."]
 //   node core/bin/sangtao.mjs ho-so    [--id ...]
@@ -42,6 +43,9 @@ try {
       break;
     case "post":
       r = await chayWorkflow({ loai: "post", chu_de: val("--chu-de"), so_shot: val("--anh"), thu: co("--thu") });
+      break;
+    case "podcast":
+      r = await chayWorkflow({ loai: "podcast", chu_de: val("--chu-de"), phut: val("--phut"), thu: co("--thu") });
       break;
     case "tiep":
       r = await chayWorkflow({ id: val("--id"), loai: docHoSo(val("--id")).loai });
@@ -87,7 +91,7 @@ try {
       };
       break;
     default:
-      console.error(`Không rõ lệnh "${lenh}". Có: reel · post · tiep · lai · ho-so · nhan-vat · kiem-anh · gia`);
+      console.error(`Không rõ lệnh "${lenh}". Có: reel · post · podcast · tiep · lai · ho-so · nhan-vat · kiem-anh · gia`);
       process.exit(2);
   }
   console.log(JSON.stringify(r, null, 2));

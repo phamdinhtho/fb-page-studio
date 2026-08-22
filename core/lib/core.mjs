@@ -495,8 +495,12 @@ export async function luuCauHinh({ page_id, token }) {
 
   ghiEnv(moi);
   try {
-    const page = await graph(layPageId(), { params: { fields: "id,name,category,followers_count" } });
-    return { da_luu: true, page, ...trangThaiToken() };
+    // metadata=1 -> metadata.type cho biết id này là "page" hay "user". Bắt ngay lúc
+    // dán token là chỗ tốt nhất: dán nhầm id trang cá nhân thì gần như mọi thao tác
+    // đăng sau đó đều hỏng, mà lỗi Graph trả về lại không nói gì về nguyên nhân.
+    const page = await graph(layPageId(), { params: { metadata: 1, fields: "id,name,category,followers_count" } });
+    const la_page = page.metadata?.type ? page.metadata.type === "page" : page.category != null;
+    return { da_luu: true, page, la_page, ...trangThaiToken() };
   } catch (e) {
     ghiEnv(cu);   // hoàn tác
     throw new Error(`Không kết nối được nên đã hoàn tác cấu hình cũ. Lỗi: ${e.message}`);

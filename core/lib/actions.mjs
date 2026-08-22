@@ -216,7 +216,14 @@ function guard(message, force) {
 export async function check() {
   need();
   const probe = async (fn) => { try { return { ok: true, data: await fn() }; } catch (e) { return { ok: false, loi: e.message }; } };
-  const rPage = await probe(() => graph(layPageId(), { params: { fields: "id,name,category,followers_count,fan_count,link" } }));
+  // metadata=1 -> Graph trả về metadata.type ("page" hay "user"). Đây là cách DUY NHẤT
+  // chắc chắn phân biệt page với trang cá nhân: chỉ nhìn field thì không đủ, vì user
+  // cũng có thể có "link", còn page mới thì "category" có lúc rỗng.
+  // picture.width/height -> lấy luôn avatar, khỏi gọi thêm một lượt /picture.
+  const rPage = await probe(() => graph(layPageId(), { params: {
+    metadata: 1,
+    fields: "id,name,category,followers_count,fan_count,link,picture.width(160).height(160)",
+  } }));
   const rPosts = await probe(() => graph(`${layPageId()}/published_posts`, { params: { limit: 1, fields: "id,created_time" } }));
   const firstPost = rPosts.data?.data?.[0]?.id;
   const rComments = firstPost
@@ -225,8 +232,20 @@ export async function check() {
   const rInsights = await probe(() => graph(`${layPageId()}/insights`, { params: { metric: "page_post_engagements", period: "days_28" } }));
   let perms = null;
   try { perms = (await graph("me/permissions", { asUser: true })).data?.filter((p) => p.status === "granted").map((p) => p.permission); } catch { /* page token */ }
+  const P = rPage.data || null;
+  // Suy ra loại node. metadata.type là nguồn chuẩn; nếu Graph không trả (bản API cũ,
+  // hoặc token thiếu quyền) thì đoán bằng dấu hiệu chỉ page mới có.
+  const loai_node = !P ? null
+    : P.metadata?.type ? P.metadata.type
+    : (P.category != null || P.fan_count != null) ? "page" : "user";
   return {
-    page: rPage.data || null,
+    page: P && {
+      id: P.id, name: P.name, category: P.category ?? null,
+      followers_count: P.followers_count ?? null, fan_count: P.fan_count ?? null,
+      link: P.link ?? null, avatar: P.picture?.data?.url || null,
+    },
+    loai_node,
+    la_page: loai_node == null ? null : loai_node === "page",
     loai_token: perms ? "USER token (tự đổi sang page token)" : "PAGE token",
     quyen_user_token: perms,
     kha_nang: {

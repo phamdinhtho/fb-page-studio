@@ -39,9 +39,15 @@ header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1p
 .btop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h1{font-size:15px;margin:0;font-weight:660;letter-spacing:-.01em;white-space:nowrap}
 .kgwrap{position:relative;display:inline-flex;align-items:center}
-#kgSel{appearance:none;width:auto;min-width:0;max-width:190px;padding:3px 26px 3px 10px;
-  font-size:12px;font-weight:600;border-radius:999px;background:var(--soft);cursor:pointer}
-.kgchev{position:absolute;right:8px;pointer-events:none;width:13px;height:13px;color:var(--dim)}
+/* select giờ vừa là bộ chọn page vừa là tiêu đề -> to bằng h1 cũ, nền trong suốt,
+   chỉ hiện viền nền khi rê chuột để vẫn lộ ra là bấm được. */
+#kgSel{appearance:none;width:auto;min-width:0;max-width:240px;padding:4px 26px 4px 8px;
+  font:inherit;font-size:15px;font-weight:660;letter-spacing:-.01em;color:var(--ink);
+  border:0;border-radius:9px;background:transparent;cursor:pointer}
+#kgSel:hover{background:var(--soft)}
+.kgchev{position:absolute;right:7px;pointer-events:none;width:14px;height:14px;color:var(--dim)}
+/* avatar thật của page; chưa lấy được thì rơi về ô gradient có chữ cái đầu */
+.ava img{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
 .iconbtn{background:none;border:1px solid var(--line);border-radius:9px;color:var(--dim);
   width:31px;height:31px;display:grid;place-items:center;cursor:pointer;padding:0}
 .iconbtn:hover{color:var(--ink);border-color:var(--dim)}
@@ -66,6 +72,10 @@ body{margin:0;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antia
 nav{flex:0 0 var(--navw);width:var(--navw);display:flex;flex-direction:column;gap:2px;
   padding:14px 10px;background:var(--panel);border-right:1px solid var(--line);
   position:sticky;top:var(--headh);height:calc(100vh - var(--headh));overflow-y:auto;z-index:19}
+/* nav là flex column CAO CỐ ĐỊNH: nav dài hơn màn hình thì mặc định flex bóp các con
+   lại cho vừa, thay vì để nav cuộn. Mục nào có overflow:hidden còn bị bóp về 0 rồi
+   biến mất hẳn. flex-shrink:0 giữ con đúng chiều cao và trả việc cuộn về overflow-y. */
+nav>*{flex-shrink:0}
 
 nav button{width:100%;text-align:left;background:none;border:0;border-radius:8px;
   padding:9px 11px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);
@@ -79,6 +89,29 @@ nav button.on svg.ico{color:var(--accent)}
 .navgroup{padding:6px 11px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;
   text-transform:uppercase;color:var(--dim);user-select:none}
 .navgroup:not(:first-child){margin-top:9px;padding-top:13px;border-top:1px solid var(--line)}
+
+/* ---- menu cha "Sáng tạo" + menu con ---- */
+/* Cha KHÔNG có data-t nên bộ xử lý tab bỏ qua nó; nó chỉ đóng/mở .subnav.
+   Cha sáng lên bằng .conon (con đang mở) chứ không dùng .on, để vòng lặp
+   toggle(.on) của tab không xoá mất trạng thái cha. */
+/* .chev phải mang cả class "ico" mới có fill:none + stroke:currentColor,
+   không thì path chevron bị tô đặc thành một khối đen. */
+nav button.navparent .chev{width:15px;height:15px;margin-left:auto;
+  transition:transform .16s ease;color:var(--dim)}
+nav button.navparent[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+nav button.navparent.conon{color:var(--accent);font-weight:640}
+nav button.navparent.conon svg.ico{color:var(--accent)}
+/* gap:0 (nav ngoài để 2px) -> vạch nối dọc liền mạch, không bị đứt từng khúc.
+   KHÔNG đặt overflow:hidden ở đây — xem ghi chú nav>* phía trên. */
+.subnav{display:flex;flex-direction:column;gap:0}
+.subnav button{flex-shrink:0}
+.subnav[hidden]{display:none}
+/* gạch dọc nối các mục con -> nhìn là biết chúng thuộc về cha phía trên */
+.subnav button{position:relative;padding-left:31px;font-size:13.5px}
+.subnav button::before{content:"";position:absolute;left:19px;top:0;bottom:0;
+  width:1.5px;background:var(--line)}
+.subnav button.on::before{background:var(--accent)}
+.subnav button svg.ico{width:17px;height:17px}
 main{flex:1;min-width:0;padding:20px;max-width:1100px;margin:0 auto}
 /* màn hẹp: nav quay về dạng hàng ngang cuộn được */
 @media (max-width:860px){
@@ -88,6 +121,12 @@ main{flex:1;min-width:0;padding:20px;max-width:1100px;margin:0 auto}
   nav button{width:auto;border-radius:0;border-bottom:3px solid transparent;padding:11px 12px}
   nav button.on{background:none;border-bottom-color:var(--accent);color:var(--accent)}
   .navgroup{display:none}   /* hàng ngang không đủ chỗ cho tên nhóm */
+  /* Hàng ngang không gập được: bỏ nút cha, trải phẳng menu con như cũ. */
+  nav button.navparent{display:none}
+  .subnav{flex-direction:row;gap:0}
+  .subnav[hidden]{display:flex}   /* cha bị ẩn thì con không được phép gập theo */
+  .subnav button{padding:11px 12px;font-size:14px}
+  .subnav button::before{display:none}
 }
 section{display:none}section.on{display:block}
 .pgt{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
@@ -325,6 +364,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18M6.5 21V11M11.5 21V5M16.5 21v-8M21 21v-4"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5A8.4 8.4 0 0 1 12.5 20a8.9 8.9 0 0 1-4-.9L3.5 20.5l1.4-4.6A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.7 4.6L17 9.2l-4.3 1.6L11 15.4 9.4 10.8 5 9.2l4.4-1.6zM18 14.5l.8 2.1 2.2.9-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.9z"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></symbol>
   <symbol id="i-flow" viewBox="0 0 24 24"><path d="M10.5 7.5H21M10.5 16.5H21M3 7l2 2 4-4M3 16l2 2 4-4"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M13.4 10.6 17 7"/><path d="M3.5 18a9 9 0 1 1 17 0"/></symbol>
@@ -347,9 +387,10 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
     <div class="ava" id="hAva">T</div>
     <div class="bmeta">
       <div class="btop">
-        <h1 id="hTen">…</h1>
+        <!-- Trước đây có thêm <h1 id="hTen"> cạnh select, mà select đã in đúng tên đó
+             rồi -> tên page hiện hai lần. Bỏ h1, select đóng luôn vai tiêu đề. -->
         <div class="kgwrap">
-          <select id="kgSel" title="Chọn page"></select>
+          <select id="kgSel" class="kgtitle" title="Chọn page"></select>
           <svg class="ico kgchev"><use href="#i-chevron"/></svg>
         </div>
         <button class="iconbtn" id="kgNew" title="Tạo page mới"><svg class="ico"><use href="#i-plus"/></svg></button>
@@ -374,10 +415,14 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
 <nav>
   <div class="navgroup">Đăng bài</div>
   <button data-t="flow"><svg class="ico"><use href="#i-flow"/></svg>Quy trình</button>
-  <button class="on" data-t="sangtao" data-loai="post"><svg class="ico"><use href="#i-image"/></svg>Post</button>
-  <button data-t="sangtao" data-loai="reel"><svg class="ico"><use href="#i-live"/></svg>Reel</button>
-  <button data-t="sangtao" data-loai="podcast"><svg class="ico"><use href="#i-chat"/></svg>Podcast</button>
-  <button data-t="nhansu"><svg class="ico"><use href="#i-shield"/></svg>Nhân sự</button>
+  <button class="navparent" data-parent="sangtao" aria-expanded="true" aria-controls="sub-sangtao">
+    <svg class="ico"><use href="#i-spark"/></svg>Sáng tạo<svg class="ico chev"><use href="#i-chevron"/></svg></button>
+  <div class="subnav" id="sub-sangtao">
+    <button class="on" data-t="sangtao" data-loai="post"><svg class="ico"><use href="#i-image"/></svg>Post</button>
+    <button data-t="sangtao" data-loai="reel"><svg class="ico"><use href="#i-live"/></svg>Reel</button>
+    <button data-t="sangtao" data-loai="podcast"><svg class="ico"><use href="#i-chat"/></svg>Podcast</button>
+    <button data-t="nhansu"><svg class="ico"><use href="#i-shield"/></svg>Nhân sự</button>
+  </div>
   <button data-t="soan"><svg class="ico"><use href="#i-pencil"/></svg>Soạn tay</button>
   <button data-t="compose"><svg class="ico"><use href="#i-bolt"/></svg>Đăng nhanh</button>
 
@@ -869,9 +914,37 @@ function fmtDate(iso) {
   return d.toLocaleString("vi-VN", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
 }
 
+// ---- menu cha gập được ----
+// Chỉ nút CÓ data-t mới là tab. Nút cha không có, nên nó không lọt vào vòng lặp dưới.
+function napGap(p) {
+  const sub = document.getElementById("sub-" + p.dataset.parent);
+  const mo = p.getAttribute("aria-expanded") !== "false";
+  sub.hidden = !mo;
+  try { localStorage.setItem("nav-mo-" + p.dataset.parent, mo ? "1" : "0"); } catch { /* chặn cookie thì thôi */ }
+}
+document.querySelectorAll("nav button.navparent").forEach((p) => {
+  const sub = document.getElementById("sub-" + p.dataset.parent);
+  try {
+    const luu = localStorage.getItem("nav-mo-" + p.dataset.parent);
+    if (luu !== null) p.setAttribute("aria-expanded", luu === "1" ? "true" : "false");
+  } catch { /* không đọc được thì giữ mặc định mở */ }
+  napGap(p);
+  p.onclick = () => {
+    const dangMo = p.getAttribute("aria-expanded") !== "false";
+    p.setAttribute("aria-expanded", dangMo ? "false" : "true");
+    napGap(p);
+    // Mở ra mà chưa đứng ở mục con nào -> nhảy luôn vào mục con đang chọn.
+    if (dangMo) return;
+    if (!sub.querySelector("button.on")) (sub.querySelector("button") || {}).click?.();
+  };
+});
+
 // ---- tabs ----
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+document.querySelectorAll("nav button[data-t]").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button[data-t]").forEach((x) => x.classList.toggle("on", x === b));
+  // cha sáng theo con: .conon chứ không phải .on, để vòng lặp trên không xoá mất
+  document.querySelectorAll("nav button.navparent").forEach((p) =>
+    p.classList.toggle("conon", !!document.getElementById("sub-" + p.dataset.parent)?.contains(b)));
   document.querySelectorAll("main section").forEach((s) => s.classList.toggle("on", s.id === "s-" + b.dataset.t));
   if (b.dataset.t === "flow") loadFlow();
   if (b.dataset.t === "posts") loadPosts();
@@ -885,6 +958,9 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   if (b.dataset.t === "sangtao") { ST_LOAI = b.dataset.loai || ST_LOAI; ST_XEM = null; loadSangTao(); }
   if (b.dataset.t === "nhansu") loadNhanSu();
 });
+// tab mở sẵn lúc tải trang nằm trong menu con -> cha phải sáng ngay, không đợi click
+document.querySelectorAll("nav button.navparent").forEach((p) =>
+  p.classList.toggle("conon", !!document.getElementById("sub-" + p.dataset.parent)?.querySelector("button.on")));
 
 // ---- upload ----
 const drop = $("#drop"), fileInput = $("#file");
@@ -1332,8 +1408,13 @@ $("#cfSave").onclick = async () => {
     const r = await api("/api/luu_cau_hinh", { page_id, token });
     $("#cfToken").value = "";
     $("#cfResult").innerHTML = r.page
-      ? "<div class='clean'>Kết nối được — " + esc(r.page.name) + " · " + esc(r.page.category) +
-        " · " + r.page.followers_count + " follower</div>"
+      ? (r.la_page === false
+          ? "<div class='violation'>Kết nối được, nhưng <b>" + esc(r.page.name) + "</b> là "
+            + "TRANG CÁ NHÂN, không phải Page. Bộ luật của xưởng viết cho Page, và Graph "
+            + "chặn phần lớn thao tác đăng trên trang cá nhân. Kiểm lại FB_PAGE_ID.</div>"
+          : "<div class='clean'>Kết nối được — " + esc(r.page.name)
+            + (r.page.category ? " · " + esc(r.page.category) : "")
+            + " · " + r.page.followers_count + " follower</div>")
       : "<div class='violation'>" + esc(r.ly_do || "không đổi gì") + "</div>";
     $("#cfNote").textContent = "";
     STATE = await api("/api/state"); await loadCauHinh(); await loadState(); await loadKhongGian();
@@ -1364,10 +1445,25 @@ $("#cfSwap").onclick = async () => {
 };
 
 // ---- không gian (page) ----
+/** Vẽ avatar: có url thì dùng ảnh thật, không thì ô gradient với chữ cái đầu. */
+function veAvatar(url, ten) {
+  const el = $("#hAva");
+  if (!url) { el.textContent = (ten || "?").trim()[0]?.toUpperCase() || "?"; return; }
+  el.textContent = "";
+  const img = document.createElement("img");
+  img.alt = ten || "";
+  // ảnh hỏng / hết hạn (link CDN của Facebook có hạn) -> quay lại chữ cái đầu
+  img.onerror = () => veAvatar(null, ten);
+  img.src = url;
+  el.appendChild(img);
+}
 async function loadKhongGian() {
   const r = await api("/api/khong_gian");
   const cur = (r.danh_sach || []).find((k) => k.dang_chon);
-  if (cur) { $("#hTen").textContent = cur.ten; $("#hAva").textContent = (cur.ten || "?").trim()[0].toUpperCase(); }
+  // Chữ cái đầu là bản dự phòng — loadState() sẽ thay bằng avatar thật của page
+  // nếu Graph trả về được. Đổi page thì phải trả về chữ cái ngay, không thì
+  // avatar của page cũ còn treo trên đó cho tới lượt gọi /api/state kế tiếp.
+  if (cur) veAvatar(null, cur.ten);
   $("#kgSel").innerHTML = (r.danh_sach || []).map((k) =>
     "<option value='" + esc(k.slug) + "'" + (k.dang_chon ? " selected" : "") + ">" +
     esc(k.ten) + (k.co_token ? "" : " (chưa có token)") + "</option>").join("");
@@ -1482,8 +1578,16 @@ async function loadState() {
   const p = s.fb?.page;
   const kgHienTai = $("#kgSel").value || "?";
   const chuaToken = /chưa có token|FB_PAGE_ACCESS_TOKEN/i.test(s.fb?.loi || "");
+  if (p) veAvatar(p.avatar, p.name);
+  // Cảnh báo to khi token trỏ vào TRANG CÁ NHÂN: mọi luật của page (A9, H44…) viết cho
+  // page, và Graph chặn phần lớn thao tác đăng trên profile -> phải biết ngay từ header.
+  const nhanLoai = s.fb?.la_page === false
+    ? "<span class='pill bad'>trang cá nhân, không phải Page</span> "
+    : "";
   $("#pageSub").innerHTML = p
-    ? esc(p.category) + " · " + p.followers_count + " follower · <span class='mono'>" + esc(p.id) + "</span>"
+    ? nhanLoai + (p.category ? esc(p.category) + " · " : "")
+      + (p.followers_count != null ? p.followers_count + " follower · " : "")
+      + "<span class='mono'>" + esc(p.id) + "</span>"
     : chuaToken
       ? "<span class='pill warn'>chưa có token</span> <span class='muted'>điền vào <span class='mono'>khong-gian/" +
         esc(kgHienTai) + "/.env</span> rồi bấm tải lại</span>"

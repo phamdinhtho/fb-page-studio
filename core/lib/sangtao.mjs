@@ -12,6 +12,7 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import Anthropic from "@anthropic-ai/sdk";
 import { rootDir, CORE_DIR, ghiFile } from "./core.mjs";
+import * as DH from "./dinhhuong.mjs";
 
 // ---- cấu hình: .env của không gian -> core/.env -> process.env ----
 // Placeholder trong env.example — người dùng copy cả dòng sang .env thì coi như CHƯA ĐẶT,
@@ -218,13 +219,16 @@ export const docLuat = (f) => { try { return fs.readFileSync(path.join(rootDir()
 
 export function nenLuat() {
   // Phần cố định, đặt đầu prompt và bật cache -> mỗi agent sau chỉ tốn 10% phần này.
+  // Định hướng đứng ĐẦU: nó là hàng rào chủ đề, phải đọc trước khi đọc luật câu chữ.
+  // Chưa khai thì choPrompt() trả "" và bị lọc đi — không chèn hàng rào rỗng.
   return [
+    DH.choPrompt(),
     "# BỘ LUẬT CỦA PAGE\n" + docLuat("00-RULES.md"),
     "# NHẬN DIỆN PAGE\n" + docLuat("01-identity.md"),
     "# TRỤ NỘI DUNG\n" + docLuat("06-content-pillars.md"),
     "# MẪU BÀI\n" + docLuat("08-post-templates.md"),
     "# SỔ NHÂN VẬT\n" + docLuat("NHAN-VAT.md"),
-  ].join("\n\n---\n\n");
+  ].filter(Boolean).join("\n\n---\n\n");
 }
 
 // ---- 1 agent = 1 lượt gọi Claude, luôn trả dữ liệu có cấu trúc ----------------

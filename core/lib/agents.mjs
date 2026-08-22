@@ -17,6 +17,7 @@ import path from "node:path";
 import { rootDir, ghiFile, lintCaption, isHardViolation } from "./core.mjs";
 import { nhanUpload } from "./pipeline.mjs";
 import * as N from "./sangtao.mjs";
+import * as DH from "./dinhhuong.mjs";
 
 const XUONG = () => path.join(rootDir(), "posts/drafts/anime");
 const hoSoFile = (id) => path.join(XUONG(), id, "ho-so.json");
@@ -336,7 +337,8 @@ export const AGENTS = [
             + "3. Ảnh từng đoạn có khớp nội dung đoạn đó không? Có chữ méo trong hình không?\n"
             + "4. Có giọng AI trong lời đọc không (luật C17)? Mô tả có nhãn AI chưa (luật A1)?\n"
             + "5. **NGUYÊN BẢN (E33)** — tập này có chi tiết nào chỉ có ở nó, hay là khuôn chung?\n"
-            + "6. Vi phạm luật nào khác của page? Đặc biệt E30, E34.\n\n"
+            + "6. Vi phạm luật nào khác của page? Đặc biệt E30, E34.\n"
+            + LECH_DINH_HUONG(7) + "\n"
             + "Vấn đề thuộc mắt xích nào thì ghi rõ: bien_kich · hoa_si · copywriter.",
           schema: S_DUYET, ten_tool: "duyet", anh_file,
         });
@@ -359,7 +361,8 @@ export const AGENTS = [
           + "nó là khuôn chung — CHƯA ĐẠT, và vấn đề thuộc bien_kich.\n"
           + "   Kèm theo: 4 cảnh có phải cùng một bộ góc quay lặp lại không (luật E33b)?\n"
           + "6. Có vi phạm luật nào khác của page không? Đặc biệt nhóm E: page có bị trông như "
-          + "một tiệm thật (E30)? Món đồ có gợi tự hại / ma tuý / bệnh nan y (E34)?\n\n"
+          + "một tiệm thật (E30)? Món đồ có gợi tự hại / ma tuý / bệnh nan y (E34)?\n"
+          + LECH_DINH_HUONG(7) + "\n"
           + "Vấn đề nào thì ghi rõ mắt xích phải làm lại: bien_kich (kịch bản sai), "
           + "hoa_si (hình sai), copywriter (caption sai).",
         schema: S_DUYET, ten_tool: "duyet", anh_file,
@@ -507,6 +510,63 @@ export function dsNhanSu() {
     vai_goc: a.vai_goc || null,
     da_sua: !!sua[a.ma],
   }));
+}
+
+/**
+ * Câu bắt agent kiểm duyệt soi LỆCH CHỦ ĐỀ. Chỉ chèn khi chủ page đã khai định hướng —
+ * chưa khai thì không có hàng rào để đối chiếu, hỏi cũng chỉ tổ bịa.
+ *
+ * Đây là khoảng trống mà lint không lấp được: lint đọc câu chữ, không đọc chủ đề.
+ * Bài "hướng dẫn bật kiếm tiền Facebook" ngày 21/08 lint 0 vi phạm trong khi page
+ * là blog quán bar — không có bước này thì lần sau vẫn lọt y hệt.
+ */
+function LECH_DINH_HUONG(so) {
+  if (!DH.daCo()) return "";
+  return `${so}. **LỆCH ĐỊNH HƯỚNG — soi trước tất cả.** Đối chiếu bài với mục ĐỊNH HƯỚNG `
+    + "PAGE ở đầu bộ luật. Bài có nằm trong \"chủ đề ĐƯỢC đăng\" không? Có chạm vào "
+    + "\"chủ đề KHÔNG đăng\" không? Lệch định hướng là CHƯA ĐẠT ngay, kể cả khi câu chữ "
+    + "sạch và không phạm luật nào khác — vấn đề thuộc y_tuong.\n";
+}
+
+const S_DINH_HUONG = {
+  type: "object", additionalProperties: false,
+  required: ["muc_dich", "nguoi_doc", "duoc_dang", "khong_dang"],
+  properties: {
+    muc_dich: { type: "string", description: "Một hai câu: page tồn tại để làm gì, người đọc được gì" },
+    nguoi_doc: { type: "string", description: "Tuổi, nơi ở, mối quan tâm của người đọc mục tiêu" },
+    duoc_dang: { type: "string", description: "Các chủ đề được đăng, mỗi dòng một chủ đề, không đánh số" },
+    khong_dang: { type: "string", description: "Các chủ đề KHÔNG được đăng, mỗi dòng một chủ đề, không đánh số" },
+    ghi_chu: { type: "string", description: "Ghi chú thêm, để rỗng nếu không có gì" },
+  },
+};
+
+/**
+ * Agent tự soạn một bản nháp định hướng từ các file luật đã có của không gian.
+ * KHÔNG tự ghi đè: trả về nháp để chủ page xem và sửa rồi mới lưu — định hướng là
+ * hàng rào chặn bài, để agent tự chốt hàng rào cho chính nó là ngược đời.
+ */
+export async function soanDinhHuong() {
+  const dangCo = DH.doc();
+  const daDang = (() => {
+    try { return fs.readFileSync(path.join(rootDir(), "posts/_index.md"), "utf8").split("\n").slice(-40).join("\n"); }
+    catch { return "(chưa có bài nào)"; }
+  })();
+  const r = await N.goiClaude({
+    vai: "Bạn đọc bộ luật của một page rồi rút ra định hướng ngắn gọn cho nó. "
+      + "Bạn viết để agent khác đọc và làm theo, nên viết thẳng, không văn hoa.",
+    model: N.modelCua("y_tuong"),
+    viec: "Đọc bộ luật của page ở system prompt rồi rút ra định hướng cho page này.\n\n"
+      + `Bài đã đăng gần đây:\n${daDang}\n\n`
+      + (Object.keys(dangCo).length
+        ? `Chủ page đã khai sẵn phần dưới — GIỮ NGUYÊN ý, chỉ viết rõ thêm:\n${JSON.stringify(dangCo, null, 1)}\n\n`
+        : "")
+      + "Chỉ rút từ những gì bộ luật đã nói. Chỗ nào bộ luật không nói thì để câu ngắn "
+      + "và chung chung, ĐỪNG bịa thêm ràng buộc — chủ page sẽ đọc lại và sửa.\n\n"
+      + "Riêng \"khong_dang\" hãy nghĩ kỹ: chủ đề nào đúng giọng page, qua được lint câu chữ, "
+      + "mà vẫn sai vì không phải việc của page này?",
+    schema: S_DINH_HUONG, ten_tool: "soan_dinh_huong",
+  });
+  return { nhap: r, dang_co: dangCo, da_luu: false };
 }
 
 const TIM = (ma) => AGENTS.find((a) => a.ma === ma);

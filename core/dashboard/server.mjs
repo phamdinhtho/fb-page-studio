@@ -15,12 +15,18 @@ import * as AG from "../lib/agents.mjs";
 import * as D from "../lib/drafts.mjs";
 import * as SL from "../lib/solieu.mjs";
 import * as AR from "../lib/archive.mjs";
+import * as DH from "../lib/dinhhuong.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
 
 const ROUTES = {
   "GET /api/khong_gian": async () => dsKhongGian(),
+  // Hồ sơ page: định hướng chủ đề. Đọc/ghi tự do; bản "tự soạn" chỉ TRẢ VỀ NHÁP,
+  // không tự lưu — chủ page phải xem rồi bấm lưu, vì đây là hàng rào chặn bài.
+  "GET /api/dinh_huong": async () => DH.choGiaoDien(),
+  "POST /api/dinh_huong": async (b) => DH.ghi(b.dinh_huong || b),
+  "POST /api/dinh_huong_tu_soan": async () => AG.soanDinhHuong(),
   "POST /api/chon_khong_gian": async (b) => chonKhongGian(b.slug),
   "GET /api/token": async () => trangThaiToken(),
   "POST /api/luu_cau_hinh": async (b) => luuCauHinh(b),

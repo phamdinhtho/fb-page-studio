@@ -214,6 +214,22 @@ textarea:focus,input[type=text]:focus,input[type=password]:focus,input[type=numb
   outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accentsoft)}
 textarea{min-height:130px;resize:vertical;line-height:1.6}
 label{display:block;font-size:13px;font-weight:600;color:var(--dim);margin:14px 0 6px}
+/* DÁNG NÚT MẶC ĐỊNH — 44/70 nút trong file này viết <button> trần, không class, nên
+   trước đây chúng rơi về nút xám mặc định của trình duyệt: chữ bé, viền mờ, không ai
+   nhìn ra là bấm được. Đặt kiểu ngay trên chính thẻ button để không nút nào lọt lưới,
+   kể cả nút thêm sau này.
+   Giới hạn trong `main` để không chạm nav (dáng menu) và header (.mode, .iconbtn).
+   :where(...) không cộng độ ưu tiên, nên .seg button và mọi thứ có class vẫn thắng. */
+main button:where(:not(.act,.ghost,.iconbtn,.mode)){
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px;
+  padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+main button:where(:not(.act,.ghost,.iconbtn,.mode)):hover:not(:disabled){
+  background:var(--hover);border-color:var(--dim)}
+main button:where(:not(.act,.ghost,.iconbtn,.mode)):active:not(:disabled){transform:translateY(1px)}
+main button:disabled{opacity:.45;cursor:not-allowed}
+main button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
 button.act{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:10px 18px;
   font:inherit;font-weight:640;cursor:pointer}
 button.act:hover:not(:disabled){background:var(--accenthover)}
@@ -427,6 +443,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
   <button data-t="compose"><svg class="ico"><use href="#i-bolt"/></svg>Đăng nhanh</button>
 
   <div class="navgroup">Page</div>
+  <button data-t="hoso"><svg class="ico"><use href="#i-doc"/></svg>Hồ sơ page</button>
   <button data-t="bangdo"><svg class="ico"><use href="#i-pulse"/></svg>Dashboard</button>
   <button data-t="posts"><svg class="ico"><use href="#i-list"/></svg>Bài đã đăng</button>
   <button data-t="comments"><svg class="ico"><use href="#i-chat"/></svg>Comment</button>
@@ -610,7 +627,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
     <span id="stGia" class="mono muted" style="font-size:12.5px"></span>
     <span class="sep"></span>
     <button id="stThu" title="Chạy thử — in kế hoạch, không gọi API, không tiêu đồng nào"><svg class="ico"><use href="#i-flow"/></svg></button>
-    <button id="stGo" class="primary" title="Giao việc thật cho dây chuyền"><svg class="ico"><use href="#i-bolt"/></svg>Giao việc</button>
+    <button id="stGo" class="act" title="Giao việc thật cho dây chuyền"><svg class="ico"><use href="#i-bolt"/></svg>Giao việc</button>
     <button id="stNvMo" title="Nhân vật — sinh character sheet (luật B10)"><svg class="ico"><use href="#i-plus"/></svg></button>
   </div>
 
@@ -630,6 +647,32 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
     <div id="stStepper" class="muted">bấm <svg class="ico" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-flow"/></svg> để xem dây chuyền sẽ làm gì</div>
   </div>
 </section>
+<section id="s-hoso">
+  <div class="card" style="margin-bottom:14px">
+    <h3>Định hướng page</h3>
+    <div class="muted">Bộ soi luật chỉ đọc <b>câu chữ</b> — giọng AI, từ bán hàng, luật rượu.
+      Nó không biết bài đang nói về <b>chủ đề</b> gì, nên một bài đúng giọng nhưng lệch hẳn
+      việc của page vẫn qua sạch. Phần khai ở đây là hàng rào chủ đề: nó đi thẳng vào đầu
+      system prompt của cả bốn agent Claude, và agent kiểm duyệt phải đối chiếu từng bài với nó.</div>
+    <div class="muted" style="margin-top:6px">Lưu vào
+      <span class="mono">khong-gian/&lt;page&gt;/12-dinh-huong.md</span>, riêng theo từng page.
+      Xoá trắng hết rồi lưu là gỡ hàng rào.</div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="ghost" id="dhSoan">Nhờ agent soạn nháp</button>
+      <span class="muted" id="dhSoanNote"></span>
+    </div>
+    <div id="dhNhap"></div>
+  </div>
+  <div class="card">
+    <div id="dhForm"></div>
+    <div class="row" style="gap:8px;margin-top:14px">
+      <button class="act" id="dhLuu">Lưu định hướng</button>
+      <span class="muted" id="dhNote"></span>
+    </div>
+    <div id="dhResult"></div>
+  </div>
+</section>
+
 <section id="s-nhansu">
   <div class="card">
     <h3>Nhân sự của xưởng</h3>
@@ -957,6 +1000,7 @@ document.querySelectorAll("nav button[data-t]").forEach((b) => b.onclick = () =>
   if (b.dataset.t === "bangdo") loadBangDo();
   if (b.dataset.t === "sangtao") { ST_LOAI = b.dataset.loai || ST_LOAI; ST_XEM = null; loadSangTao(); }
   if (b.dataset.t === "nhansu") loadNhanSu();
+  if (b.dataset.t === "hoso") loadHoSo();
 });
 // tab mở sẵn lúc tải trang nằm trong menu con -> cha phải sáng ngay, không đợi click
 document.querySelectorAll("nav button.navparent").forEach((p) =>
@@ -1442,6 +1486,61 @@ $("#cfSwap").onclick = async () => {
     toast("Đã lưu token vĩnh viễn.");
   } catch (e) { $("#cfSwapResult").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
   $("#cfSwapNote").textContent = ""; $("#cfSwap").disabled = false;
+};
+
+// ---- hồ sơ page: định hướng chủ đề ----
+let DH_MUC = [];
+async function loadHoSo() {
+  try {
+    const j = await api("/api/dinh_huong");
+    DH_MUC = j.muc;
+    $("#dhForm").innerHTML = j.muc.map((m) =>
+      "<div style='margin-bottom:14px'><label><b>" + esc(m.ten) + "</b></label>"
+      + "<div class='muted' style='margin:2px 0 6px'>" + esc(m.goi_y) + "</div>"
+      + "<textarea id='dh-" + esc(m.ma) + "' style='min-height:" + (m.ma === "ghi_chu" ? 80 : 110) + "px'>"
+      + esc(m.noi_dung) + "</textarea></div>").join("");
+    $("#dhNote").innerHTML = j.da_co
+      ? "<span class='pill ok'>đã khai</span> agent đang dùng hàng rào này"
+      : "<span class='pill warn'>chưa khai</span> agent hiện không có hàng rào chủ đề nào";
+  } catch (e) { $("#dhForm").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+}
+$("#dhLuu").onclick = async () => {
+  const dinh_huong = {};
+  for (const m of DH_MUC) dinh_huong[m.ma] = $("#dh-" + m.ma).value;
+  $("#dhLuu").disabled = true; $("#dhResult").innerHTML = "";
+  try {
+    const r = await api("/api/dinh_huong", { dinh_huong });
+    $("#dhResult").innerHTML = "<div class='clean'>" + (r.da_xoa
+      ? "Đã gỡ định hướng — agent trở lại không có hàng rào chủ đề."
+      : "Đã lưu vào <span class='mono'>12-dinh-huong.md</span>. Lượt chạy dây chuyền tới sẽ dùng bản này.")
+      + "</div>";
+    toast(r.da_xoa ? "Đã gỡ định hướng." : "Đã lưu định hướng.");
+    await loadHoSo();
+  } catch (e) { $("#dhResult").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+  $("#dhLuu").disabled = false;
+};
+$("#dhSoan").onclick = async () => {
+  $("#dhSoan").disabled = true;
+  $("#dhSoanNote").textContent = "đang đọc bộ luật của page…";
+  $("#dhNhap").innerHTML = "";
+  try {
+    const r = await api("/api/dinh_huong_tu_soan");
+    // Nháp KHÔNG tự ghi đè ô đang nhập — chủ page đọc rồi tự bấm chép sang.
+    $("#dhNhap").innerHTML = "<div class='card' style='margin-top:12px'>"
+      + "<div class='muted'>Bản nháp của agent. Đọc rồi bấm chép xuống dưới, sửa lại cho đúng ý, rồi mới lưu.</div>"
+      + DH_MUC.filter((m) => r.nhap[m.ma]).map((m) =>
+          "<div style='margin-top:10px'><b>" + esc(m.ten) + "</b><div class='mono' style='white-space:pre-wrap'>"
+          + esc(r.nhap[m.ma]) + "</div></div>").join("")
+      + "<div class='row' style='margin-top:12px'><button class='act' id='dhChep'>Chép bản nháp xuống form</button></div></div>";
+    $("#dhChep").onclick = () => {
+      for (const m of DH_MUC) if (r.nhap[m.ma] != null) $("#dh-" + m.ma).value = r.nhap[m.ma];
+      toast("Đã chép xuống form — sửa lại rồi bấm Lưu.");
+    };
+    $("#dhSoanNote").textContent = "";
+  } catch (e) {
+    $("#dhSoanNote").innerHTML = "<span style='color:var(--bad)'>" + esc(e.message) + "</span>";
+  }
+  $("#dhSoan").disabled = false;
 };
 
 // ---- không gian (page) ----

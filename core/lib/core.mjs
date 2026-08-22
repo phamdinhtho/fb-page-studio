@@ -362,10 +362,12 @@ const AI_SMELLS = [
 // Luật A9: page KHÔNG bán gì -> chặn mọi giọng bán hàng
 const SALES_PATTERNS = [
   [/\binbox\b|\bib\b(?!\w)/i, "Mời inbox — page không bán gì (A9)"],
-  [/đặt\s*hàng|chốt\s*đơn|order\b|ship\b|freeship/i, "Từ ngữ bán hàng (A9)"],
+  [/đặt\s*hàng|chốt\s*đơn|\border\b|\bship\b|freeship/i, "Từ ngữ bán hàng (A9)"],
   [/mã\s*giảm|voucher|khuyến\s*mãi|sale\s*off|giảm\s*\d+\s*%/i, "Khuyến mãi (A9)"],
   [/link\s*(ở|o)\s*bio|affiliate|tiếp\s*thị\s*liên\s*kết/i, "Link affiliate (A9)"],
-  [/khoá\s*học|khóa\s*học|combo|ebook|đăng\s*ký\s*ngay|để\s*lại\s*email/i, "Bán khoá học / thu email (A9)"],
+  // \b quanh "ebook"/"combo": không có nó thì /ebook/ khớp vào giữa chữ "facEBOOK"
+  // -> mọi caption nhắc Facebook đều thành vi phạm CỨNG A9, mà cứng thì force không bỏ qua được.
+  [/khoá\s*học|khóa\s*học|\bcombo\b|\bebook\b|đăng\s*ký\s*ngay|để\s*lại\s*email/i, "Bán khoá học / thu email (A9)"],
   [/số\s*lượng\s*có\s*hạn|nhanh\s*tay|chỉ\s*còn\s*hôm\s*nay/i, "Giục mua (A9)"],
   [/\bgiá\s*(chỉ|còn|từ)\b|\d+\s*k\/(sp|cái|bộ)/i, "Báo giá (A9)"],
   [/tag\s*\d*\s*người\s*bạn|share\s*để\s*nhận|minigame/i, "Minigame / share để nhận (A9, trụ 5)"],

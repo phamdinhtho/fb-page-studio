@@ -31,6 +31,10 @@ const PHAI_SACH = [
   "Con mèo ngồi chờ ở cửa, 1 giờ sáng vẫn chưa ngủ.",
   "Quán mời mình tới, nên nói trước cho mọi người biết.",
   "Ra quán lúc 6h40, chú Tám nói hết đá. Ngồi uống cà phê nóng trong khi ngoài kia 32 độ.",
+  // Từ khoá bán hàng nằm LỌT TRONG chữ khác. Thiếu \b thì /ebook/ khớp vào giữa
+  // "facEBOOK" -> mọi caption nhắc Facebook đều thành vi phạm CỨNG A9, force không bỏ được.
+  "Cách bật kiếm tiền Facebook ở Việt Nam, mình ghi lại đúng những gì mình làm.",
+  "Đứng ở border quán chờ xe, bên trong đang mở nhạc worship gì đó.",
 ];
 
 let sai = 0;

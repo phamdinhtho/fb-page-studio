@@ -941,6 +941,32 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12px}
   </div>
 
   <div class="card" style="margin-bottom:14px">
+    <h3>Kết nối YouTube <span class="muted" style="font-weight:400">· kênh của không gian <span class="mono" id="ytKg">—</span></span></h3>
+    <div class="muted">Mỗi không gian một kênh. <b>Client ID/secret</b> là của dự án Google Cloud (dùng chung được);
+      <b>refresh token</b> sinh ra khi bạn bấm Kết nối và chỉ gắn với không gian đang chọn.</div>
+    <div id="ytTrangThai" style="margin:10px 0"></div>
+
+    <label for="ytClientId">YT_CLIENT_ID</label>
+    <input type="text" id="ytClientId" autocomplete="off" spellcheck="false">
+    <label for="ytClientSecret">YT_CLIENT_SECRET</label>
+    <input type="password" id="ytClientSecret" placeholder="để trống = giữ secret đang lưu" autocomplete="off" spellcheck="false">
+    <div class="muted" style="margin-top:5px">
+      Google Cloud Console → bật <b>YouTube Data API v3</b> → <b>OAuth consent screen</b> → chuyển sang <b>In production</b>
+      (để Testing thì token chết sau 7 ngày) → <b>Credentials → OAuth client ID → loại “Desktop app”</b>.<br>
+      Chọn đúng loại Desktop app thì địa chỉ quay về <span class="mono" id="ytRedirect">http://127.0.0.1:8787/oauth/youtube</span> tự được chấp nhận.
+    </div>
+
+    <div class="spread">
+      <button class="ghost" id="ytLuu" type="button">Lưu client</button>
+      <button class="act" id="ytKetNoi" type="button">Kết nối YouTube</button>
+      <button class="ghost" id="ytCheck" type="button">Kiểm tra kênh</button>
+      <button class="ghost" id="ytNgat" type="button">Ngắt kết nối</button>
+      <span class="muted" id="ytNote"></span>
+    </div>
+    <div id="ytResult"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
     <h3>Liên kết</h3>
     <div id="cfLinks" class="linklist"></div>
   </div>
@@ -1094,6 +1120,7 @@ async function loadFlow() {
   $("#flowList").innerHTML = "<span class='muted'>đang quét…</span>";
   const r = await api("/api/pipeline");
   FLOW = r.files || []; DRY = !!r.DRY_RUN; renderMode();
+  try { YT_CFG = await api("/api/youtube"); } catch { YT_CFG = null; }
   $("#fNote").textContent = FLOW.length + " file trong inbox + bank";
   if (!FLOW.length) return $("#flowList").innerHTML =
     "<div class='card'><b>Chưa có file nào.</b><div class='muted' style='margin-top:7px'>" +
@@ -1192,6 +1219,7 @@ function renderFile(f, i) {
           "<button class='act' id='go-" + i + "' style='width:100%;margin-top:8px' onclick='dangFile(" + i + ")'>" +
             (DRY ? "Thử đăng (chế độ thử)" : "Đăng qua phần mềm") + "</button>" +
         "</div>" +
+        ytBlock(f, i) +
       "</div><div id='res-" + i + "'></div>" +
     "</div>" +
 
@@ -1270,6 +1298,68 @@ async function xacNhan(i) {
   if (!confirm("Xác nhận nội dung này do bạn tạo?\n\nLời xác nhận sẽ được ghi vào file .txt kèm ngày giờ.")) return;
   await api("/api/ownership", { path: FLOW[i].duong_dan, note: "xác nhận từ bảng điều khiển" });
   toast("Đã ghi xác nhận."); loadFlow();
+}
+
+// Khối C: đăng lên YouTube. Tiêu đề = dòng đầu của caption, mô tả = phần còn lại — đúng cách
+// dây chuyền podcast ghi .caption.md.
+function ytBlock(f, i) {
+  if (!f.la_video) return "";
+  const c = YT_CFG || {};
+  const tieu = (f.caption || "").split("\n").map((l) => l.trim()).find(Boolean) || "";
+  const mac = c.mac_dinh?.che_do || "private";
+  const opt = (v, nhan) => "<option value='" + v + "'" + (v === mac ? " selected" : "") + ">" + nhan + "</option>";
+  return "<div class='cach'>" +
+    "<div class='cachhd'><span class='num'>C</span><b>Đăng lên YouTube</b></div>" +
+    (c.ket_noi_san_sang
+      ? "<div class='muted' style='font-size:12px'>Dòng đầu caption làm tiêu đề (" + [...tieu].length + "/100 ký tự). " +
+        (f.co_srt ? "<b>Có file .srt</b> — tự gắn phụ đề." : "Không có .srt cạnh video.") + "</div>"
+      : "<div class='muted' style='font-size:12px'>Chưa kết nối kênh — vào tab <b>Cấu hình → Kết nối YouTube</b>.</div>") +
+    "<label style='margin-top:8px'>Chế độ</label>" +
+    "<select id='ytc-" + i + "'>" + opt("private", "private — chỉ bạn thấy") + opt("unlisted", "unlisted — có link mới xem") +
+      opt("public", "public — công khai") + "</select>" +
+    "<label>Hẹn giờ công khai <span class='muted'>(tuỳ chọn)</span></label>" +
+    "<input type='datetime-local' id='ytp-" + i + "'>" +
+    "<label style='display:flex;gap:6px;align-items:center;margin-top:8px'>" +
+      "<input type='checkbox' id='yta-" + i + "' style='width:auto' checked> Bật nhãn nội dung AI của YouTube</label>" +
+    "<button class='act' id='yt-" + i + "' style='width:100%;margin-top:8px'" + (c.ket_noi_san_sang ? "" : " disabled") +
+      " onclick='dangYT(" + i + ")'>" + (DRY ? "Thử đăng YouTube (chế độ thử)" : "Đăng lên YouTube") + "</button>" +
+  "</div>";
+}
+
+async function dangYT(i) {
+  const f = FLOW[i];
+  const caption = document.getElementById("cap-" + i).value.trim();
+  if (!caption) return toast("Chưa có caption — dòng đầu sẽ là tiêu đề YouTube.");
+  if (document.getElementById("lint-" + i).dataset.hard === "1") return toast("Có vi phạm CỨNG — phải sửa caption.");
+  const che_do = document.getElementById("ytc-" + i).value;
+  const hen = document.getElementById("ytp-" + i).value;
+  const body = {
+    video_path: f.duong_dan, caption, che_do,
+    nhan_ai: document.getElementById("yta-" + i).checked,
+    publish_at: hen ? new Date(hen).toISOString() : undefined,
+    ghi_so: {
+      tru: document.getElementById("tru-" + i).value,
+      chi_tiet_moi: document.getElementById("new-" + i).value.trim() || null,
+      quan: document.getElementById("qua-" + i).value.trim() || null,
+    },
+  };
+  const tieu = caption.split("\n").find((l) => l.trim()) || "";
+  if (!DRY && !confirm("ĐĂNG THẬT lên YouTube?\n\nChế độ: " + (hen ? "private, hẹn " + hen : che_do) +
+      "\nFile: " + f.ten + (f.co_srt ? " (+ .srt)" : "") + "\n\nTiêu đề: " + tieu)) return;
+  const btn = document.getElementById("yt-" + i); btn.disabled = true;
+  document.getElementById("res-" + i).innerHTML = "<div class='muted'>đang tải lên YouTube — file lớn thì mất vài phút…</div>";
+  try {
+    const r = await api("/api/youtube_publish", body);
+    document.getElementById("res-" + i).innerHTML =
+      (r.da_dang ? "<div class='clean'>Đã lên YouTube — <a class='lnk' target='_blank' rel='noreferrer' href='" + esc(r.link) + "'>" + esc(r.link) + "</a>" +
+         " · <a class='lnk' target='_blank' rel='noreferrer' href='" + esc(r.studio) + "'>mở Studio</a></div>" +
+         (r.canh_bao || []).map((w) => "<div class='violation'>" + esc(w) + "</div>").join("")
+       : "") +
+      "<pre>" + esc(JSON.stringify(r, null, 2)) + "</pre>";
+    if (r.da_dang) { toast("Đã đăng YouTube và ghi sổ."); await loadState(); await loadFlow(); }
+    else toast(r.DRY_RUN ? "Chế độ thử — chưa đăng gì." : "Bị chặn: " + esc(r.ly_do || ""));
+  } catch (e) { document.getElementById("res-" + i).innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+  btn.disabled = false;
 }
 
 async function dangFile(i) {
@@ -1462,7 +1552,55 @@ async function loadCauHinh() {
   $("#cfLinks").innerHTML = LINKS.map(([ten, url]) =>
     "<a href='" + esc(url) + "' target='_blank' rel='noreferrer'>" +
     "<svg class='ico'><use href='#i-send'/></svg>" + esc(ten) + "</a>").join("");
+  loadYouTube();
 }
+
+// ---- YouTube ----
+let YT_CFG = null;
+async function loadYouTube() {
+  try {
+    const c = YT_CFG = await api("/api/youtube");
+    $("#ytKg").textContent = c.khong_gian;
+    $("#ytRedirect").textContent = c.redirect_uri;
+    $("#ytClientId").placeholder = c.co_client ? "đang lưu: " + c.client_id_che + " — để trống = giữ" : "123456789-abc….apps.googleusercontent.com";
+    $("#ytTrangThai").innerHTML =
+      "<span class='pill " + (c.co_client ? "ok" : "warn") + "'>client " + (c.co_client ? "đã có" : "chưa có") + "</span> " +
+      "<span class='pill " + (c.co_refresh_token ? "ok" : "warn") + "'>kênh " + (c.co_refresh_token ? "đã kết nối" : "chưa kết nối") + "</span> " +
+      "<span class='pill " + (c.DRY_RUN ? "warn" : "bad") + "'>" + (c.DRY_RUN ? "chế độ THỬ — chưa đăng thật" : "ĐĂNG THẬT") + "</span>";
+  } catch (e) { $("#ytTrangThai").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+}
+async function ytChay(nut, ghi_chu, f) {
+  $(nut).disabled = true; $("#ytNote").textContent = ghi_chu;
+  try { await f(); } catch (e) { $("#ytResult").innerHTML = "<div class='violation'>" + esc(e.message) + "</div>"; }
+  $("#ytNote").textContent = ""; $(nut).disabled = false;
+}
+$("#ytLuu").onclick = () => ytChay("#ytLuu", "đang lưu…", async () => {
+  const client_id = $("#ytClientId").value.trim(), client_secret = $("#ytClientSecret").value.trim();
+  if (!client_id && !client_secret) return toast("Không có gì để lưu.");
+  await api("/api/youtube_cau_hinh", { client_id, client_secret });
+  $("#ytClientId").value = ""; $("#ytClientSecret").value = "";
+  $("#ytResult").innerHTML = "<div class='clean'>Đã lưu client. Bấm <b>Kết nối YouTube</b> để cấp quyền.</div>";
+  await loadYouTube();
+});
+$("#ytKetNoi").onclick = () => ytChay("#ytKetNoi", "đang mở Google…", async () => {
+  const r = await api("/api/youtube_auth_url");
+  window.open(r.url, "_blank", "noopener");
+  $("#ytResult").innerHTML = "<div class='clean'>Đã mở trang Google ở tab mới. Cho phép xong thì quay lại đây bấm <b>Kiểm tra kênh</b>.</div>";
+});
+$("#ytCheck").onclick = () => ytChay("#ytCheck", "đang hỏi YouTube…", async () => {
+  const r = await api("/api/youtube_check", {});
+  $("#ytResult").innerHTML = "<div class='clean'>Kết nối được — kênh <b>" + esc(r.kenh.ten) + "</b>" +
+    (r.kenh.custom_url ? " · " + esc(r.kenh.custom_url) : "") + "</div>";
+  await loadYouTube();
+});
+$("#ytNgat").onclick = async () => {
+  if (!confirm("Ngắt kết nối YouTube của không gian này?\n\nQuyền sẽ được thu hồi bên Google và refresh token bị xoá. Client ID/secret giữ nguyên.")) return;
+  await ytChay("#ytNgat", "đang ngắt…", async () => {
+    await api("/api/youtube_ngat", {});
+    $("#ytResult").innerHTML = "<div class='clean'>Đã ngắt.</div>";
+    await loadYouTube();
+  });
+};
 
 $("#cfEye").onclick = () => {
   const i = $("#cfToken"); const an = i.type === "password";

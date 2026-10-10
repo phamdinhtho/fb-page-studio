@@ -1,0 +1,414 @@
+// Đăng video lên YouTube — Data API v3, OAuth 2.0 (loopback + PKCE).
+// MCP server và dashboard đều gọi ở đây -> cùng một chốt an toàn, như actions.mjs.
+//
+//   cấu hình    YT_CLIENT_ID / YT_CLIENT_SECRET (một dự án Google Cloud, loại "Desktop app")
+//               YT_REFRESH_TOKEN  — riêng từng không gian = riêng từng kênh
+//   chốt an toàn  dùng CHUNG công tắc thử với Facebook (FB_DRY_RUN): một công tắc, không lệch
+//   luật caption  chỉ chặn vi phạm CỨNG (A9/A4/H-cứng). Giới hạn độ dài/emoji/hashtag của
+//                 Facebook không áp cho YouTube — mô tả có mốc chương vốn dài hơn 300 từ.
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { Readable } from "node:stream";
+import { rootDir, ghiEnv, lintCaption, isHardViolation } from "./core.mjs";
+import { env } from "./sangtao.mjs";
+import { isDryRun } from "./actions.mjs";
+
+const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
+const API = "https://www.googleapis.com/youtube/v3";
+const UPLOAD = "https://www.googleapis.com/upload/youtube/v3";
+
+// upload: đăng video. force-ssl: bắt buộc cho captions.insert và channels.list(mine).
+const SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.force-ssl",
+];
+
+const CHE_DO = ["private", "unlisted", "public"];
+const MIME = { ".mp4": "video/mp4", ".mov": "video/quicktime", ".m4v": "video/x-m4v" };
+const MIME_ANH = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png" };
+
+const che = (t) => (!t ? "" : t.length <= 10 ? "•".repeat(t.length) : `${t.slice(0, 6)}…${"•".repeat(4)}${t.slice(-6)}`);
+const chon = (e) => ({ id: e.YT_CLIENT_ID || "", secret: e.YT_CLIENT_SECRET || "", rt: e.YT_REFRESH_TOKEN || "" });
+const kgTen = () => { try { return path.basename(rootDir()); } catch { return "?"; } };
+
+export const redirectUri = () => `http://127.0.0.1:${process.env.PORT || 8787}/oauth/youtube`;
+
+export function cauHinh() {
+  const e = env(), c = chon(e);
+  return {
+    khong_gian: kgTen(),
+    co_client: !!(c.id && c.secret),
+    client_id_che: che(c.id),
+    co_refresh_token: !!c.rt,
+    ket_noi_san_sang: !!(c.id && c.secret && c.rt),
+    DRY_RUN: isDryRun(),
+    redirect_uri: redirectUri(),
+    mac_dinh: {
+      che_do: CHE_DO.includes(e.YT_PRIVACY) ? e.YT_PRIVACY : "private",
+      danh_muc: e.YT_CATEGORY_ID || "22",
+      ngon_ngu: e.YT_LANG || "vi",
+    },
+  };
+}
+
+function can({ refresh = true } = {}) {
+  const c = chon(env());
+  const kg = kgTen();
+  if (!c.id || !c.secret) throw new Error(`Chưa có YT_CLIENT_ID / YT_CLIENT_SECRET — điền ở tab Cấu hình, hoặc vào khong-gian/${kg}/.env`);
+  if (refresh && !c.rt) throw new Error(`Không gian "${kg}" chưa kết nối kênh YouTube — bấm "Kết nối YouTube" ở tab Cấu hình.`);
+  return c;
+}
+
+/** Lưu client id/secret vào .env của không gian đang chọn. Chỉ kiểm hình dạng, chưa gọi Google. */
+export function luuClient({ client_id, client_secret } = {}) {
+  const id = String(client_id ?? "").trim(), sec = String(client_secret ?? "").trim();
+  if (!id && !sec) throw new Error("Không có gì để lưu.");
+  const patch = {};
+  if (id) {
+    if (!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(id))
+      throw new Error("Client ID có dạng 123456789-abc….apps.googleusercontent.com — kiểm lại, đừng dán nhầm secret.");
+    patch.YT_CLIENT_ID = id;
+  }
+  if (sec) {
+    if (/\s/.test(sec) || sec.length < 10) throw new Error("Client secret không hợp lệ (có khoảng trắng hoặc quá ngắn).");
+    patch.YT_CLIENT_SECRET = sec;
+  }
+  // đổi client thì refresh token cũ không còn dùng được
+  if (patch.YT_CLIENT_ID && patch.YT_CLIENT_ID !== chon(env()).id) patch.YT_REFRESH_TOKEN = "";
+  ghiEnv(patch);
+  AT = { rt: "", token: "", het_han: 0 };
+  return cauHinh();
+}
+
+// ---- OAuth -----------------------------------------------------------------
+
+const PHIEN = new Map(); // state -> { slug, verifier, het_han }
+let AT = { rt: "", token: "", het_han: 0 }; // access token đang cache, gắn với refresh token sinh ra nó
+
+export function taoUrlXacThuc() {
+  const c = can({ refresh: false });
+  const state = crypto.randomBytes(16).toString("hex");
+  const verifier = crypto.randomBytes(32).toString("base64url");
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  for (const [k, v] of PHIEN) if (v.het_han < Date.now()) PHIEN.delete(k);
+  PHIEN.set(state, { slug: kgTen(), verifier, het_han: Date.now() + 10 * 60_000 });
+  const u = new URL(AUTH_URL);
+  for (const [k, v] of Object.entries({
+    client_id: c.id, redirect_uri: redirectUri(), response_type: "code",
+    scope: SCOPES.join(" "), access_type: "offline",
+    prompt: "consent", // luôn đòi consent: không có thì Google không trả refresh token lần kết nối lại
+    state, code_challenge: challenge, code_challenge_method: "S256",
+  })) u.searchParams.set(k, v);
+  return { url: u.toString(), redirect_uri: redirectUri() };
+}
+
+async function tokenPost(form) {
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(form),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (j.error === "invalid_grant" && form.grant_type === "refresh_token")
+      throw new Error("Refresh token YouTube đã hết hạn hoặc bị thu hồi — kết nối lại ở tab Cấu hình. "
+        + "(Nếu màn hình đồng ý OAuth còn ở chế độ Testing thì token chỉ sống 7 ngày: chuyển sang In production.)");
+    throw new Error(`Google OAuth: ${j.error_description || j.error || res.status}`);
+  }
+  return j;
+}
+
+/** Google gọi về /oauth/youtube?code=…&state=… — đổi code lấy refresh token, ghi vào .env. */
+export async function xuLyCallback({ code, state, error } = {}) {
+  if (error) throw new Error(error === "access_denied" ? "Bạn đã từ chối cấp quyền." : `Google trả lỗi: ${error}`);
+  const p = PHIEN.get(state);
+  PHIEN.delete(state);
+  if (!p || p.het_han < Date.now()) throw new Error("Phiên kết nối hết hạn hoặc không hợp lệ — bấm Kết nối YouTube lại.");
+  if (p.slug !== kgTen())
+    throw new Error(`Bạn đã đổi sang không gian "${kgTen()}" giữa chừng, trong khi phiên này mở cho "${p.slug}". Chọn lại đúng page rồi kết nối lại.`);
+  if (!code) throw new Error("Google không trả code.");
+  const c = can({ refresh: false });
+  const j = await tokenPost({
+    grant_type: "authorization_code", code, redirect_uri: redirectUri(),
+    code_verifier: p.verifier, client_id: c.id, client_secret: c.secret,
+  });
+  if (!j.refresh_token)
+    throw new Error("Google không trả refresh token. Vào myaccount.google.com/permissions gỡ quyền của ứng dụng này rồi kết nối lại.");
+  const thieu = SCOPES.filter((s) => !String(j.scope || "").split(" ").includes(s));
+  if (thieu.length) throw new Error(`Chưa cấp đủ quyền (thiếu ${thieu.map((s) => s.split("/").pop()).join(", ")}) — kết nối lại và tick đủ ô.`);
+  ghiEnv({ YT_REFRESH_TOKEN: j.refresh_token });
+  AT = { rt: j.refresh_token, token: j.access_token, het_han: Date.now() + (j.expires_in || 3000) * 1000 };
+  const kenh = await check().then((r) => r.kenh).catch(() => null);
+  return { da_luu: true, khong_gian: kgTen(), kenh };
+}
+
+export async function ngatKetNoi() {
+  const c = chon(env());
+  if (c.rt) await fetch(REVOKE_URL, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: c.rt }),
+  }).catch(() => {}); // thu hồi phía Google là cố gắng hết sức, xoá cục bộ mới là chính
+  ghiEnv({ YT_REFRESH_TOKEN: "" });
+  AT = { rt: "", token: "", het_han: 0 };
+  return cauHinh();
+}
+
+async function accessToken() {
+  const c = can();
+  if (AT.rt === c.rt && AT.het_han > Date.now() + 60_000) return AT.token;
+  const j = await tokenPost({ grant_type: "refresh_token", refresh_token: c.rt, client_id: c.id, client_secret: c.secret });
+  AT = { rt: c.rt, token: j.access_token, het_han: Date.now() + (j.expires_in || 3000) * 1000 };
+  return AT.token;
+}
+
+// ---- gọi API ----------------------------------------------------------------
+
+const LY_DO = {
+  quotaExceeded: "Hết hạn mức YouTube API hôm nay (reset 0h giờ Thái Bình Dương, ~14h giờ VN).",
+  uploadLimitExceeded: "Kênh đã chạm giới hạn số video được tải lên trong ngày.",
+  youtubeSignupRequired: "Tài khoản Google này chưa có kênh YouTube.",
+  forbidden: "YouTube từ chối quyền — kiểm lại token và quyền đã cấp.",
+  insufficientPermissions: "Token thiếu quyền — bấm Kết nối YouTube lại và tick đủ ô.",
+  invalidTitle: "Tiêu đề không hợp lệ (trống, quá dài, hoặc có ký tự < >).",
+  invalidDescription: "Mô tả không hợp lệ (quá 5000 byte hoặc có ký tự < >).",
+  mediaBodyRequired: "Thiếu nội dung file.",
+  forbiddenCaption: "Không thêm được phụ đề cho video này.",
+  thumbnailForbidden: "Kênh chưa xác minh số điện thoại nên chưa đặt được ảnh bìa tuỳ chỉnh.",
+};
+function loiYT(status, j, text) {
+  const e = j?.error;
+  const ly = e?.errors?.[0]?.reason || e?.status || "";
+  return new Error(`YouTube ${status}${ly ? ` (${ly})` : ""}: ${LY_DO[ly] || e?.message || String(text).slice(0, 200)}`);
+}
+
+async function yt(url, opts = {}) {
+  const tk = await accessToken();
+  const res = await fetch(url, { ...opts, headers: { Authorization: `Bearer ${tk}`, ...(opts.headers || {}) } });
+  const text = await res.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* không phải JSON */ }
+  if (!res.ok) throw loiYT(res.status, json, text);
+  return { res, json };
+}
+
+/** Kiểm kết nối: trả về kênh mà token đang điều khiển. Tốn 1 đơn vị quota. */
+export async function check() {
+  const { json } = await yt(`${API}/channels?part=snippet&mine=true`);
+  const k = json?.items?.[0];
+  if (!k) throw new Error("Tài khoản Google này chưa có kênh YouTube (hoặc là tài khoản thương hiệu chưa chọn kênh khi cấp quyền).");
+  return {
+    kenh: { id: k.id, ten: k.snippet?.title, custom_url: k.snippet?.customUrl || null },
+    cau_hinh: cauHinh(),
+  };
+}
+
+// ---- soạn nội dung -----------------------------------------------------------
+
+/** .caption.md của dây chuyền podcast: dòng đầu là tiêu đề, phần còn lại là mô tả. */
+export function tachCaption(text) {
+  const dong = String(text ?? "").replace(/\r/g, "").split("\n");
+  const i = dong.findIndex((l) => l.trim());
+  if (i < 0) return { tieu_de: "", mo_ta: "" };
+  return {
+    tieu_de: dong[i].replace(/^#+\s*/, "").trim(),
+    mo_ta: dong.slice(i + 1).join("\n").trim(),
+  };
+}
+
+/** Kiểm trước khi tốn quota. Trả về { loi, canh_bao }. */
+export function kiemTra({ tieu_de, mo_ta, che_do, publish_at }, now = Date.now()) {
+  const loi = [], canh_bao = [];
+  if (!tieu_de) loi.push("Thiếu tiêu đề.");
+  if ([...tieu_de || ""].length > 100) loi.push(`Tiêu đề ${[...tieu_de].length} ký tự, YouTube tối đa 100.`);
+  if (/[<>]/.test(tieu_de || "")) loi.push("Tiêu đề có ký tự < hoặc > — YouTube không nhận.");
+  if (Buffer.byteLength(mo_ta || "", "utf8") > 5000) loi.push(`Mô tả ${Buffer.byteLength(mo_ta, "utf8")} byte, YouTube tối đa 5000.`);
+  if (/[<>]/.test(mo_ta || "")) loi.push("Mô tả có ký tự < hoặc > — YouTube không nhận.");
+  if (!CHE_DO.includes(che_do)) loi.push(`Chế độ "${che_do}" không hợp lệ (private | unlisted | public).`);
+  if (publish_at) {
+    const t = Date.parse(publish_at);
+    if (!Number.isFinite(t)) loi.push("publish_at phải là giờ ISO 8601, ví dụ 2026-10-12T20:00:00+07:00.");
+    else if (t < now + 15 * 60_000) loi.push("publish_at phải cách hiện tại ít nhất 15 phút.");
+  }
+  if (mo_ta && !/(^|\n)0:00/.test(mo_ta)) canh_bao.push("Mô tả không có mốc 0:00 — YouTube sẽ không tạo chương.");
+  return { loi, canh_bao };
+}
+
+function dry(action, detail) {
+  return { DRY_RUN: true, ghi_chu: "Chưa đăng gì thật. Tắt chế độ thử để đăng thật.", hanh_dong_se_lam: action, du_lieu: detail };
+}
+
+// ---- upload ------------------------------------------------------------------
+
+const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Giao thức upload có thể nối lại: mở phiên -> PUT file -> rớt thì hỏi đã nhận tới đâu rồi gửi tiếp. */
+async function uploadVideo({ file, meta, mime }) {
+  const size = fs.statSync(file).size;
+  const tk0 = await accessToken();
+  const init = await fetch(`${UPLOAD}/videos?uploadType=resumable&part=snippet,status`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${tk0}`,
+      "Content-Type": "application/json; charset=UTF-8",
+      "X-Upload-Content-Length": String(size),
+      "X-Upload-Content-Type": mime,
+    },
+    body: JSON.stringify(meta),
+  });
+  if (!init.ok) { const t = await init.text(); let j = null; try { j = JSON.parse(t); } catch {} throw loiYT(init.status, j, t); }
+  const phien = init.headers.get("location");
+  if (!phien) throw new Error("YouTube không trả địa chỉ phiên upload.");
+
+  let offset = 0, loi_cuoi = null;
+  for (let lan = 0; lan < 5; lan++) {
+    try {
+      const tk = await accessToken();
+      const res = await fetch(phien, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${tk}`, "Content-Type": mime,
+          "Content-Length": String(size - offset),
+          ...(offset ? { "Content-Range": `bytes ${offset}-${size - 1}/${size}` } : {}),
+        },
+        body: Readable.toWeb(fs.createReadStream(file, { start: offset })),
+        duplex: "half",
+      });
+      if (res.ok) return await res.json();
+      const t = await res.text(); let j = null; try { j = JSON.parse(t); } catch {}
+      if (res.status < 500 && res.status !== 408 && res.status !== 429) throw loiYT(res.status, j, t);
+      loi_cuoi = loiYT(res.status, j, t);
+    } catch (e) {
+      if (/^YouTube 4\d\d/.test(e.message) && !/^YouTube (408|429)/.test(e.message)) throw e; // lỗi cứng: không thử lại
+      loi_cuoi = e;
+    }
+    // rớt giữa chừng: hỏi YouTube đã nhận được bao nhiêu byte
+    await ngu(1000 * 2 ** lan);
+    try {
+      const q = await fetch(phien, {
+        method: "PUT",
+        headers: { "Content-Length": "0", "Content-Range": `bytes */${size}`, Authorization: `Bearer ${await accessToken()}` },
+      });
+      if (q.ok) return await q.json();                 // thật ra đã xong
+      if (q.status === 308) {
+        const r = q.headers.get("range")?.match(/bytes=0-(\d+)/);
+        offset = r ? Number(r[1]) + 1 : 0;
+      }
+    } catch (e) { loi_cuoi = e; }
+  }
+  throw new Error(`Upload YouTube thất bại sau 5 lần thử: ${loi_cuoi?.message || "không rõ"}`);
+}
+
+async function themPhuDe({ video_id, srt, ngon_ngu, ten }) {
+  const bien = `yt${crypto.randomBytes(8).toString("hex")}`;
+  const dau = Buffer.from(`--${bien}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`
+    + JSON.stringify({ snippet: { videoId: video_id, language: ngon_ngu, name: ten, isDraft: false } })
+    + `\r\n--${bien}\r\nContent-Type: application/octet-stream\r\n\r\n`);
+  const cuoi = Buffer.from(`\r\n--${bien}--`);
+  const { json } = await yt(`${UPLOAD}/captions?uploadType=multipart&part=snippet`, {
+    method: "POST",
+    headers: { "Content-Type": `multipart/related; boundary=${bien}` },
+    body: Buffer.concat([dau, fs.readFileSync(srt), cuoi]),
+  });
+  return { id: json?.id };
+}
+
+async function datAnhBia({ video_id, file }) {
+  const mime = MIME_ANH[path.extname(file).toLowerCase()];
+  await yt(`${UPLOAD}/thumbnails/set?videoId=${encodeURIComponent(video_id)}&uploadType=media`, {
+    method: "POST", headers: { "Content-Type": mime }, body: fs.readFileSync(file),
+  });
+}
+
+/**
+ * Đăng một video lên kênh YouTube của không gian đang chọn.
+ *  caption       "tiêu đề\n\nmô tả" (dạng .caption.md) — hoặc truyền tieu_de + mo_ta riêng
+ *  che_do        private | unlisted | public   (mặc định theo YT_PRIVACY, rồi "private")
+ *  publish_at    ISO 8601, hẹn giờ công khai — tự ép private trước giờ đó
+ *  srt_path      mặc định: file .srt nằm cạnh video
+ *  nhan_ai       bật nhãn "nội dung tổng hợp" của YouTube (mặc định bật)
+ */
+export async function publish({
+  video_path, caption, tieu_de, mo_ta, che_do, publish_at,
+  srt_path, thumbnail_path, nhan_ai = true, tags, force,
+} = {}) {
+  void force; // vi phạm CỨNG không bỏ qua được; vi phạm mềm của Facebook không áp cho YouTube
+  can();   // thiếu client hay chưa kết nối kênh thì báo ngay, kể cả khi đang ở chế độ thử
+  const cfg = cauHinh().mac_dinh;
+  if (!video_path) throw new Error("Thiếu video_path.");
+  const abs = path.resolve(video_path);
+  if (!fs.existsSync(abs)) throw new Error(`Không thấy video: ${abs}`);
+  const mime = MIME[path.extname(abs).toLowerCase()];
+  if (!mime) throw new Error(`Đuôi file không đăng được lên YouTube: ${path.extname(abs)} (nhận mp4, mov, m4v)`);
+
+  if (caption && !tieu_de) ({ tieu_de, mo_ta } = tachCaption(caption));
+  tieu_de = String(tieu_de ?? "").trim();
+  mo_ta = String(mo_ta ?? "").trim();
+  che_do = che_do || cfg.che_do;
+  const hen_gio_ep = !!publish_at && che_do !== "private";
+  if (publish_at) che_do = "private";   // YouTube chỉ nhận publishAt khi video đang private
+
+  const kt = kiemTra({ tieu_de, mo_ta, che_do, publish_at });
+  if (hen_gio_ep) kt.canh_bao.push("Hẹn giờ thì video phải để private trước giờ đó — đã tự đặt private.");
+  if (kt.loi.length) return { da_dang: false, ly_do: "Nội dung chưa hợp lệ với YouTube", loi: kt.loi };
+  const w = lintCaption(`${tieu_de}\n${mo_ta}`);
+  if (isHardViolation(w)) return { da_dang: false, ly_do: "Vi phạm LUẬT CỨNG (A9/A4/H-cứng) — không bỏ qua được", vi_pham: w };
+
+  const srt = srt_path ? path.resolve(srt_path) : abs.replace(/\.[^.]+$/, ".srt");
+  const co_srt = fs.existsSync(srt);
+  if (srt_path && !co_srt) throw new Error(`Không thấy file phụ đề: ${srt}`);
+  if (thumbnail_path) {
+    const tn = path.resolve(thumbnail_path);
+    if (!fs.existsSync(tn)) throw new Error(`Không thấy ảnh bìa: ${tn}`);
+    if (!MIME_ANH[path.extname(tn).toLowerCase()]) throw new Error("Ảnh bìa chỉ nhận jpg hoặc png.");
+    if (fs.statSync(tn).size > 2 * 1048576) throw new Error("Ảnh bìa tối đa 2MB.");
+    thumbnail_path = tn;
+  }
+
+  const meta = {
+    snippet: {
+      title: tieu_de, description: mo_ta,
+      categoryId: cfg.danh_muc, defaultLanguage: cfg.ngon_ngu, defaultAudioLanguage: cfg.ngon_ngu,
+      ...(Array.isArray(tags) && tags.length ? { tags: tags.slice(0, 15).map(String) } : {}),
+    },
+    status: {
+      privacyStatus: che_do,
+      selfDeclaredMadeForKids: false,
+      containsSyntheticMedia: !!nhan_ai,
+      ...(publish_at ? { publishAt: new Date(publish_at).toISOString() } : {}),
+    },
+  };
+  const MB = +(fs.statSync(abs).size / 1048576).toFixed(2);
+  if (isDryRun()) {
+    return dry(`YouTube: tải ${path.basename(abs)} lên kênh của không gian "${kgTen()}"`, {
+      tieu_de, mo_ta_ky_tu: mo_ta.length, che_do, publish_at: publish_at || null, nhan_ai: !!nhan_ai,
+      phu_de: co_srt ? path.basename(srt) : null, anh_bia: thumbnail_path ? path.basename(thumbnail_path) : null,
+      dung_luong_MB: MB, canh_bao: kt.canh_bao, canh_bao_lint: w,
+    });
+  }
+
+  const v = await uploadVideo({ file: abs, meta, mime });
+  const canh_bao = [...kt.canh_bao];
+  const that = v?.status?.privacyStatus;
+  if (that && that !== che_do)
+    canh_bao.push(`YouTube đặt video ở chế độ "${that}" dù yêu cầu "${che_do}". Thường do dự án Google Cloud chưa qua kiểm định API — chỉnh lại trong YouTube Studio.`);
+
+  const ra = {
+    da_dang: true, loai: "YOUTUBE", video_id: v.id,
+    link: `https://youtu.be/${v.id}`, studio: `https://studio.youtube.com/video/${v.id}/edit`,
+    che_do_yeu_cau: che_do, che_do_that: that || null,
+    hen_gio: publish_at ? new Date(publish_at).toISOString() : null,
+    dung_luong_MB: MB, canh_bao, canh_bao_lint: w,
+  };
+  // Video đã lên rồi: phụ đề và ảnh bìa lỗi chỉ báo lại, KHÔNG làm hỏng cả lần đăng.
+  if (co_srt) {
+    try { ra.phu_de = { ok: true, ...(await themPhuDe({ video_id: v.id, srt, ngon_ngu: cfg.ngon_ngu, ten: "Tiếng Việt" })) }; }
+    catch (e) { ra.phu_de = { ok: false, loi: e.message }; ra.canh_bao.push(`Phụ đề chưa gắn được: ${e.message}`); }
+  }
+  if (thumbnail_path) {
+    try { await datAnhBia({ video_id: v.id, file: thumbnail_path }); ra.anh_bia = { ok: true }; }
+    catch (e) { ra.anh_bia = { ok: false, loi: e.message }; ra.canh_bao.push(`Ảnh bìa chưa đặt được: ${e.message}`); }
+  }
+  return ra;
+}

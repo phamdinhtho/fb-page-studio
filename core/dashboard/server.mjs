@@ -17,6 +17,7 @@ import * as SL from "../lib/solieu.mjs";
 import * as AR from "../lib/archive.mjs";
 import * as DH from "../lib/dinhhuong.mjs";
 import * as LR from "../lib/luatcaption.mjs";
+import * as YT from "../lib/youtube.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -103,6 +104,28 @@ const ROUTES = {
     }
     return r;
   },
+  // ---- YouTube ----
+  // Chỉ đọc cấu hình cục bộ (không gọi Google) -> mở tab Cấu hình không tốn quota.
+  "GET /api/youtube": async () => YT.cauHinh(),
+  "POST /api/youtube_cau_hinh": async (b) => YT.luuClient(b),
+  "GET /api/youtube_auth_url": async () => YT.taoUrlXacThuc(),
+  "POST /api/youtube_check": async () => YT.check(),
+  "POST /api/youtube_ngat": async () => YT.ngatKetNoi(),
+  "POST /api/youtube_publish": async (b) => {
+    // File phải nằm trong assets/ của không gian đang chọn — không đăng file tuỳ ý trên máy.
+    const goc = path.join(path.resolve(rootDir()), "assets") + path.sep;
+    const abs = path.resolve(b.video_path || "");
+    if (!abs.startsWith(goc)) throw new Error("Chỉ đăng được file nằm trong assets/ của không gian đang chọn");
+    const r = await YT.publish({ ...b, video_path: abs });
+    // Đăng thật xong -> ghi sổ (luật D24), chuyển mp4 + .srt + caption sang used/
+    if (r?.da_dang && b.ghi_so) {
+      r.ghi_so = P.afterPublish({
+        absPath: abs, link: r.link, loai: r.loai, video_id: r.video_id,
+        cach_dang: "qua API YouTube", ...b.ghi_so,
+      });
+    }
+    return r;
+  },
   "GET /api/sangtao": async () => ({
     cau_hinh: ST.cauHinh(),
     gia: {
@@ -170,6 +193,24 @@ const server = http.createServer(async (req, res) => {
     const html = fs.readFileSync(path.join(DIR, "index.html"));
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     return res.end(html);
+  }
+
+  // Google chuyển hướng về đây sau khi bạn bấm Cho phép. Trả HTML cho người đọc, không phải JSON.
+  if (req.method === "GET" && url.pathname === "/oauth/youtube") {
+    const trang = (tieu, thong_diep, ok) => {
+      res.writeHead(ok ? 200 : 400, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      res.end(`<!doctype html><meta charset="utf-8"><title>${e(tieu)}</title>`
+        + `<body style="font:16px system-ui;max-width:520px;margin:12vh auto;padding:0 20px">`
+        + `<h2>${ok ? "✓ " : "✕ "}${e(tieu)}</h2><p>${e(thong_diep)}</p>`
+        + `<p style="color:#666">Đóng tab này và quay lại bảng điều khiển.</p>`);
+    };
+    try {
+      const r = await YT.xuLyCallback({
+        code: url.searchParams.get("code"), state: url.searchParams.get("state"), error: url.searchParams.get("error"),
+      });
+      return trang("Đã kết nối YouTube", r.kenh ? `Kênh: ${r.kenh.ten} — dùng cho không gian "${r.khong_gian}".` : `Đã lưu cho không gian "${r.khong_gian}".`, true);
+    } catch (e) { return trang("Chưa kết nối được", e.message, false); }
   }
 
   // Upload: body là byte thô của file, tên và lời khai nằm ở query -> không cần parse multipart

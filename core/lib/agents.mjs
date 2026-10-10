@@ -453,9 +453,8 @@ export const AGENTS = [
         khach_lam_gi: hs.loai === "podcast" ? [
           "Mở tab Quy trình — file mp4 đã nằm sẵn trong inbox",
           `Nghe hết ${hs.dl.thu_am.phut_that} phút, đối chiếu với .notes.md (luật D23)`,
-          "Lên YouTube Studio, tải mp4 lên, BẬT NHÃN AI của YouTube",
-          "Dán tiêu đề và mô tả (mốc chương đã tính sẵn theo thời lượng thật)",
-          "Tải luôn file .srt nằm cạnh mp4 — phụ đề đã khớp sẵn, không phải sửa tay",
+          "Bấm \"Đăng lên YouTube\" (khối C) nếu đã kết nối kênh — tiêu đề, mốc chương, phụ đề .srt và nhãn AI tự gắn. Mặc định private để bạn xem lại trong Studio rồi mới công khai",
+          "Chưa kết nối kênh thì làm tay: YouTube Studio, tải mp4, BẬT NHÃN AI, dán tiêu đề + mô tả, tải kèm file .srt cạnh mp4",
         ] : [
           "Mở tab Quy trình — file đã nằm sẵn trong inbox",
           "Xem hết video/ảnh, đối chiếu với .notes.md (luật D23)",

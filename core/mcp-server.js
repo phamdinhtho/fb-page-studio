@@ -9,6 +9,7 @@ import { ListToolsRequestSchema, CallToolRequestSchema } from "@modelcontextprot
 import { lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, thungRac, donThungRac, phucHoiKhongGian } from "./lib/core.mjs";
 import * as A from "./lib/actions.mjs";
 import * as AR from "./lib/archive.mjs";
+import * as YT from "./lib/youtube.mjs";
 
 function ok(obj) {
   return { content: [{ type: "text", text: typeof obj === "string" ? obj : JSON.stringify(obj, null, 2) }] };
@@ -240,6 +241,30 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { limit: { type: "number" } } },
   },
   {
+    name: "yt_check",
+    description: "Kiểm kết nối YouTube của không gian đang chọn: tên kênh, đã có client/refresh token chưa, DRY_RUN. Tốn 1 đơn vị quota. Chưa kết nối thì bảo người dùng bấm \"Kết nối YouTube\" ở tab Cấu hình.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "yt_publish_video",
+    description: "Đăng video lên kênh YouTube của không gian đang chọn (resumable upload) + tự gắn file .srt nằm cạnh video + bật nhãn nội dung tổng hợp. Mặc định ở chế độ private; chỉ vi phạm luật CỨNG mới bị chặn. Tôn trọng DRY_RUN chung (FB_DRY_RUN). Truyền caption dạng \"tiêu đề\\n\\nmô tả\" hoặc tieu_de + mo_ta riêng.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        video_path: { type: "string", description: "mp4 / mov / m4v" },
+        caption: { type: "string", description: "Dòng đầu là tiêu đề (≤100 ký tự), phần còn lại là mô tả (≤5000 byte). Không chứa < hoặc >" },
+        tieu_de: { type: "string" }, mo_ta: { type: "string" },
+        che_do: { type: "string", enum: ["private", "unlisted", "public"], description: "Mặc định private (hoặc YT_PRIVACY trong .env)" },
+        publish_at: { type: "string", description: "ISO 8601, ví dụ 2026-10-12T20:00:00+07:00. Hẹn giờ công khai; cách hiện tại ≥15 phút; tự ép private trước giờ đó" },
+        srt_path: { type: "string", description: "Mặc định: file .srt cùng tên nằm cạnh video" },
+        thumbnail_path: { type: "string", description: "jpg/png ≤2MB. Cần kênh đã xác minh số điện thoại" },
+        nhan_ai: { type: "boolean", description: "Bật nhãn nội dung tổng hợp. Mặc định true" },
+        tags: { type: "array", items: { type: "string" } },
+      },
+      required: ["video_path"],
+    },
+  },
+  {
     name: "fb_insights",
     description: "Số liệu page: lượt tiếp cận, tương tác, follower. Tự bỏ qua các metric Meta đã khai tử.",
     inputSchema: {
@@ -278,6 +303,8 @@ const HANDLERS = {
   luu_bai: (a) => AR.luuBai(a),
   doc_luu_tru: () => ({ bai: AR.docTatCa() }),
   sinh_lai_bang: () => AR.sinhTatCa(),
+  yt_check: () => YT.check(),
+  yt_publish_video: (a) => YT.publish(a),
   fb_insights: (a) => A.insights(a.period),
   fb_post_insights: (a) => A.postInsights(a.post_id),
   fb_reel_insights: (a) => A.reelInsights(a.video_id),

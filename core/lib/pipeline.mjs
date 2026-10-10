@@ -187,6 +187,7 @@ export function analyze(absPath) {
     ten, duong_dan: absPath, la_video: video, MB, hash,
     W, H, giay: Number.isFinite(giay) ? giay : null, buoc,
     san_sang: !chan,
+    co_srt: video && fs.existsSync(absPath.replace(/\.[^.]+$/, ".srt")),
     de_xuat_loai: video ? (W && H && Math.abs(W / H - 9 / 16) <= 0.02 ? "reel" : "video") : "photos",
     caption: cap,
   };
@@ -231,7 +232,9 @@ export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cac
   const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, "utf8").trim() : "";
   const txt = fs.existsSync(sidecarTxt(absPath)) ? fs.readFileSync(sidecarTxt(absPath), "utf8").trim() : "";
 
-  for (const p of [absPath, sidecarTxt(absPath), capFile, notesFile]) {
+  // .srt: phụ đề podcast nằm cạnh mp4 — đi theo file khi đăng (YouTube đã nhận hoặc khách đã tải tay)
+  const srtFile = absPath.replace(/\.[^.]+$/, ".srt");
+  for (const p of [absPath, sidecarTxt(absPath), capFile, notesFile, srtFile]) {
     if (fs.existsSync(p)) { const d = path.join(USED(), path.basename(p)); fs.renameSync(p, d); ket_qua.da_chuyen.push(path.basename(p)); }
   }
 

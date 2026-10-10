@@ -53,6 +53,7 @@ xong là dừng, khách bấm *Tự đăng* rồi *Đã đăng → ghi sổ*.
 | `core/bin/sangtao.mjs` | bộ chạy dòng lệnh, cho cron / launchd / GitHub Actions |
 | tab **Sáng tạo** | dây chuyền sống + preview kết quả từng giai đoạn (keyframe, clip, caption, điểm kiểm duyệt) |
 | tab **Nhân sự** | 7 agent như 7 người — sửa được vai từng agent, lưu ở `khong-gian/<page>/11-vai-agent.md` |
+| `core/lib/youtube.mjs` | đăng video lên YouTube: OAuth (loopback + PKCE), upload nối lại được, tự gắn `.srt` + nhãn AI. Khối **C** trong tab Quy trình, tool MCP `yt_check` / `yt_publish_video`. Test: `node core/test-youtube.mjs` |
 | `core/launchd/*.plist.example` | lịch mỗi ngày 6:00 trên máy Mac |
 | `.github/workflows/agent-sangtao.yml` | lịch mỗi ngày, **máy tắt vẫn chạy** |
 

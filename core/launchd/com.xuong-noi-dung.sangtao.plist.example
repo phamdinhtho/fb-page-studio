@@ -21,12 +21,12 @@
   <key>ProgramArguments</key>
   <array>
     <string>/usr/local/bin/node</string>
-    <string>/Users/mac/Desktop/chat AI/core/bin/sangtao.mjs</string>
+    <string>/Users/mac/Desktop/workspaces/reup-auto-video-workspace/social-content-studio/core/bin/sangtao.mjs</string>
     <string>reel</string>
     <string>--kg</string><string>hoat-hinh</string>
   </array>
 
-  <key>WorkingDirectory</key><string>/Users/mac/Desktop/chat AI</string>
+  <key>WorkingDirectory</key><string>/Users/mac/Desktop/workspaces/reup-auto-video-workspace/social-content-studio</string>
 
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>

@@ -12,7 +12,7 @@ const API = "https://graph.facebook.com/v21.0";
 
 // ---- KHÔNG GIAN (mỗi page một ngữ cảnh riêng) ----
 const CORE_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));  // .../core
-const PROJECT_DIR = path.dirname(CORE_DIR);                                    // .../chat AI
+const PROJECT_DIR = path.dirname(CORE_DIR);                                    // .../social-content-studio
 const KG_DIR = path.join(PROJECT_DIR, "khong-gian");
 const REG = path.join(KG_DIR, "_current.json");
 

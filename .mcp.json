@@ -4,7 +4,7 @@
       "type": "stdio",
       "command": "node",
       "args": [
-        "/Users/mac/Desktop/workspaces/reup-auto-video-workspace/chat AI/core/mcp-server.js"
+        "/Users/mac/Desktop/workspaces/reup-auto-video-workspace/social-content-studio/core/mcp-server.js"
       ],
       "env": {}
     }

@@ -4,7 +4,7 @@ Mỗi page là **một không gian riêng**: bộ luật riêng, persona riêng,
 token riêng. Code thì dùng chung một bộ.
 
 ```
-chat AI/
+social-content-studio/
 ├── core/                      CODE DÙNG CHUNG — không chứa dữ liệu của page nào
 │   ├── lib/                     core · actions · pipeline · archive · drafts · solieu
 │   ├── mcp-server.js            MCP cho Claude (22 tool)

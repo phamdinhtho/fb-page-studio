@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Xưởng nội dung Facebook Page (`fb-page-studio`): mỗi page là một không gian riêng trong `khong-gian/<page>/` (bộ luật, persona, kho lưu trữ, token riêng), code dùng chung ở `core/`. Cấu trúc chi tiết xem [README.md](README.md).
+Xưởng nội dung mạng xã hội, hiện dùng cho Facebook Page (repo GitHub: `fb-page-studio`): mỗi page là một không gian riêng trong `khong-gian/<page>/` (bộ luật, persona, kho lưu trữ, token riêng), code dùng chung ở `core/`. Cấu trúc chi tiết xem [README.md](README.md).
 
 ## Ràng buộc
 

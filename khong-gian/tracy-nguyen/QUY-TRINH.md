@@ -40,7 +40,7 @@ Hệ thống tự làm:
 
 ### Cách 2: copy tay vào folder
 ```
-/Users/mac/Desktop/chat AI/khong-gian/tracy-nguyen/assets/inbox/
+/Users/mac/Desktop/workspaces/reup-auto-video-workspace/social-content-studio/khong-gian/tracy-nguyen/assets/inbox/
 ```
 Cách này giữ được `kMDItemWhereFroms`, nên máy tự phát hiện file tải từ web.
 Kèm file `.txt` cùng tên để ghi bối cảnh thật → caption ít bịa hơn.

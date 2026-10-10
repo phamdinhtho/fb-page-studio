@@ -1,8 +1,8 @@
-# MEMORY.md — chat AI (fb-page-studio)
+# MEMORY.md — social-content-studio
 
 Memory của project này lưu ở file này (không dùng `~/.claude/projects/.../memory`). Ghi thêm mục mới vào cuối, giữ ngắn.
 
-Lưu ý khi đọc: mục dưới đây được chuyển nguyên từ memory cũ (ghi 2026-08-19 đến 21), trước khi repo đổi cấu trúc thư mục và đường dẫn. Tên `Tracy Nguyen/...`, `mcp/server.js`, `/Users/mac/Desktop/chat AI` có thể nay là `khong-gian/tracy-nguyen/...`, `core/...`, `/Users/mac/Desktop/workspaces/reup-auto-video-workspace/chat AI`; kiểm tra lại trên repo trước khi dựa vào.
+Lưu ý khi đọc: mục dưới đây được chuyển nguyên từ memory cũ (ghi 2026-08-19 đến 21), trước khi repo đổi cấu trúc thư mục và đường dẫn. Tên `Tracy Nguyen/...`, `mcp/server.js`, `/Users/mac/Desktop/chat AI` có thể nay là `khong-gian/tracy-nguyen/...`, `core/...`, `/Users/mac/Desktop/workspaces/reup-auto-video-workspace/social-content-studio`; kiểm tra lại trên repo trước khi dựa vào.
 
 ## Folder Tracy Nguyen = Facebook page
 

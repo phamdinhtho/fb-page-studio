@@ -7,7 +7,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { rootDir, chayTrongKhongGian, lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
+import { rootDir, chayTrongKhongGian, laKhongGianReup, lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
 import * as A from "../lib/actions.mjs";
 import * as P from "../lib/pipeline.mjs";
 import * as ST from "../lib/sangtao.mjs";
@@ -50,6 +50,10 @@ const ROUTES = {
   "POST /api/xoa_khong_gian": async (b) => xoaKhongGian(b.slug, b),
   "POST /api/tao_khong_gian": async (b) => taoKhongGian(b.slug, b),
   // ClipNest hỏi video đã nhận tới đâu. khong_gian chọn page mà không đổi con trỏ của bảng điều khiển.
+  "POST /api/clipnest/caption": async (b, q) => {
+    if (!q.get("khong_gian")) throw new Error("Thiếu khong_gian (slug của page nhận video)");
+    return chayTrongKhongGian(q.get("khong_gian"), () => P.nhanCaptionClipNest({ ma: b.ma, tieu_de: b.tieu_de, mo_ta: b.mo_ta }));
+  },
   "GET /api/clipnest/trang_thai": async (_b, q) =>
     chayTrongKhongGian(q.get("khong_gian"), () => P.trangThaiClipNest(q.get("ma") || undefined)),
   "GET /api/state": async () => ({ fb: await A.check().catch((e) => ({ loi: e.message })), local: A.localState(), checklist: A.checklist() }),
@@ -70,7 +74,7 @@ const ROUTES = {
   "GET /api/post_insights": async (_b, q) => A.postInsights(q.get("post_id")),
   "GET /api/reel_status": async (_b, q) => A.reelStatus(q.get("video_id")),
   "POST /api/lint": async (b) => {
-    const v = lintCaption(b.message || "");
+    const v = laKhongGianReup() ? [] : lintCaption(b.message || "");   // luật persona không áp cho page reup
     const words = (b.message || "").trim().split(/\s+/).filter(Boolean).length;
     return { vi_pham: v, so_tu: words, hop_le: v.length === 0 };
   },
@@ -79,7 +83,7 @@ const ROUTES = {
   "POST /api/cau_hinh": async (b) => A.luuCauHinh({ page_id: b.page_id, token: b.token }),
   "GET /api/token_trangthai": async () => A.trangThaiToken(),
   "POST /api/doi_token": async (b) => A.doiTokenDaiHan(b),
-  "GET /api/pipeline": async () => ({ files: P.listPipeline(), DRY_RUN: A.isDryRun() }),
+  "GET /api/pipeline": async () => ({ files: P.listPipeline(), DRY_RUN: A.isDryRun(), che_do: laKhongGianReup() ? "reup" : null }),
   "POST /api/analyze": async (b) => P.analyze(b.path),
   "POST /api/khai_53": async (b) => P.khai53(b.path, b.tang),
   "POST /api/da_tu_dang": async (b) => P.ghiDaTuDang({ ...b, absPath: b.path }),

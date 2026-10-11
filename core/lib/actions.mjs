@@ -4,7 +4,7 @@ import fs from "node:fs";
 import * as SL from "./solieu.mjs";
 import { docTru } from "./archive.mjs";
 import path from "node:path";
-import { API, ghiFile, layToken, layPageId, need, pageToken, graph, isHardViolation, lintCaption, uploadForm, rootDir } from "./core.mjs";
+import { API, ghiFile, layToken, layPageId, need, pageToken, graph, isHardViolation, lintCaption, uploadForm, rootDir, laKhongGianReup } from "./core.mjs";
 
 const ENV = () => path.join(rootDir(), ".env");
 
@@ -207,6 +207,9 @@ function dry(action, detail) {
   return { DRY_RUN: true, ghi_chu: "Chưa đăng gì thật. Tắt chế độ thử để đăng thật.", hanh_dong_se_lam: action, du_lieu: detail };
 }
 function guard(message, force) {
+  // Luật caption (A9, rượu bia, giọng persona...) viết cho page tự quay. Page reup đăng caption do ClipNest
+  // gửi sang nên không áp luật đó: chặn nhầm một clip nấu ăn vì chữ "uống" là sai chỗ.
+  if (laKhongGianReup()) return { chan: false, canh_bao: [] };
   const w = lintCaption(message);
   if (isHardViolation(w)) return { chan: true, ket_qua: { da_dang: false, ly_do: "Vi phạm LUẬT CỨNG A9/A4 — force không bỏ qua được", vi_pham: w } };
   if (w.length && !force) return { chan: true, ket_qua: { da_dang: false, ly_do: "Vi phạm luật caption", vi_pham: w, goi_y: "Sửa lại, hoặc bật force nếu cố ý" } };
@@ -430,7 +433,7 @@ export function localState() {
   const quan = [...read("05-story-timeline.md").matchAll(/^\| ([^|]+) \| ([^|]+) \| (\d{2}\/\d{2}\/\d{4}) \| ([^|]*) \|$/gm)]
     .map((m) => ({ quan: m[1].trim(), khu: m[2].trim(), ngay: m[3], dang: m[4].trim() }))
     .filter((q) => !q.quan.startsWith("*("));
-  const CAN_CO = ["00-RULES.md", "01-identity.md", "06-content-pillars.md", "08-post-templates.md"];
+  const CAN_CO = laKhongGianReup() ? [] : ["00-RULES.md", "01-identity.md", "06-content-pillars.md", "08-post-templates.md"];
   const thieu_file = CAN_CO.filter((f) => { try { return !fs.existsSync(path.join(rootDir(), f)) } catch { return true } });
   return {
     tru, quan, thieu_file,

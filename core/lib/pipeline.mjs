@@ -216,27 +216,39 @@ export function analyze(absPath) {
       : `Chưa từng dùng · hash ${hash}`,
     trung || tenTrongSo ? "Luật D25: không dùng lại trong 90 ngày" : trungNguon ? "Một nguồn chỉ đăng một lần" : null));
 
-  // 6. GHI CHÚ CỦA CLAUDE (sau khi xem frame)
+  // 6. GHI CHÚ CỦA CLAUDE (sau khi xem frame). Page reup không có bước này: caption đến từ ClipNest.
   const notesPath = absPath.replace(/\.[^.]+$/, ".notes.md");
   const notes = fs.existsSync(notesPath) ? fs.readFileSync(notesPath, "utf8").trim() : "";
-  const coCanhBao = /⚠|CẢNH BÁO|vi phạm|H5[23]|chữ cháy/i.test(notes);
-  buoc.push(step("ghi_chu", "Claude đã xem clip",
-    !notes ? "cho" : coCanhBao ? "canh_bao" : "ok",
-    !notes ? (video ? "Chưa cắt frame / chưa xem. Bấm \"Cắt frame\" rồi nhắn Claude" : "Chưa xem")
-           : coCanhBao ? "Đã xem — CÓ điểm cần lưu ý" : "Đã xem — không có vấn đề",
-    notes || null));
+  if (!reup) {
+    const coCanhBao = /⚠|CẢNH BÁO|vi phạm|H5[23]|chữ cháy/i.test(notes);
+    buoc.push(step("ghi_chu", "Claude đã xem clip",
+      !notes ? "cho" : coCanhBao ? "canh_bao" : "ok",
+      !notes ? (video ? "Chưa cắt frame / chưa xem. Bấm \"Cắt frame\" rồi nhắn Claude" : "Chưa xem")
+             : coCanhBao ? "Đã xem — CÓ điểm cần lưu ý" : "Đã xem — không có vấn đề",
+      notes || null));
+  }
 
   // 7. CAPTION
   const cap = fs.existsSync(sidecarCap(absPath)) ? fs.readFileSync(sidecarCap(absPath), "utf8").trim() : "";
-  buoc.push(step("caption", "Caption", cap ? "ok" : "cho",
-    cap ? `${cap.split(/\s+/).length} từ` : "Chưa có. Nhắn Claude \"đọc file trong inbox và viết caption\"",
-    cap || null));
+  if (reup) {
+    // Tiêu đề và mô tả đã dịch do ClipNest gửi, sửa được ở ô Caption. Dòng đầu là tiêu đề YouTube (tối đa 100 ký tự).
+    const dong1 = [...(cap.split("\n").find((l) => l.trim()) || "").replace(/^#+\s*/, "")];
+    const dai = cn?.dich?.includes("youtube") && dong1.length > 100;
+    buoc.push(step("caption", "Caption", !cap ? "cho" : dai ? "canh_bao" : "ok",
+      !cap ? "ClipNest chưa gửi caption. Nhập ở ô Caption bên dưới"
+           : dai ? `Dòng đầu ${dong1.length} ký tự — YouTube chỉ nhận tiêu đề tối đa 100` : `${cap.split(/\s+/).length} từ · từ ClipNest, sửa được`,
+      cap || null));
+  } else {
+    buoc.push(step("caption", "Caption", cap ? "ok" : "cho",
+      cap ? `${cap.split(/\s+/).length} từ` : "Chưa có. Nhắn Claude \"đọc file trong inbox và viết caption\"",
+      cap || null));
 
-  // 8. LINT
-  const vp = cap ? lintCaption(cap) : [];
-  buoc.push(step("lint", "Soi luật caption", !cap ? "cho" : vp.length === 0 ? "ok" : isHardViolation(vp) ? "loi" : "canh_bao",
-    !cap ? "chờ caption" : vp.length === 0 ? "Không vi phạm" : `${vp.length} vi phạm${isHardViolation(vp) ? " (có vi phạm CỨNG)" : ""}`,
-    vp.length ? vp.join("\n") : null));
+    // 8. LINT
+    const vp = cap ? lintCaption(cap) : [];
+    buoc.push(step("lint", "Soi luật caption", !cap ? "cho" : vp.length === 0 ? "ok" : isHardViolation(vp) ? "loi" : "canh_bao",
+      !cap ? "chờ caption" : vp.length === 0 ? "Không vi phạm" : `${vp.length} vi phạm${isHardViolation(vp) ? " (có vi phạm CỨNG)" : ""}`,
+      vp.length ? vp.join("\n") : null));
+  }
 
   const chan = buoc.some((b) => b.trang_thai === "loi" || b.trang_thai === "can_xac_nhan" || b.trang_thai === "cho");
   const dung916 = !!(W && H && Math.abs(W / H - 9 / 16) <= 0.02);
@@ -467,6 +479,26 @@ export function nhanTuClipNest({ ten_goc, bytes, ma, nguon_url, nguon_nen_tang, 
 }
 
 /** Phụ đề .srt đi cạnh video (YouTube tự gắn khi đăng). Chỉ nhận cho mã đã gửi và còn ở inbox. */
+/**
+ * Caption do ClipNest dịch sẵn: dòng đầu là tiêu đề (YouTube dùng làm tiêu đề, Facebook đọc cả khối), phần sau là mô tả.
+ * Chỉ ghi khi chưa có .caption.md: chủ page đã sửa tay thì gửi lại không được ghi đè.
+ */
+export function nhanCaptionClipNest({ ma, tieu_de, mo_ta }) {
+  const e = docSoClipNest()[ma];
+  if (!e?.ten_file) throw new Error(`Chưa nhận video nào có mã Kho ${ma}`);
+  const video = path.join(INBOX(), e.ten_file);
+  if (!fs.existsSync(video)) throw new Error("Video đã rời inbox, không ghi caption được nữa");
+  const dich = sidecarCap(video);
+  if (fs.existsSync(dich)) return { da_luu: false, ly_do: "đã có caption, giữ bản đang sửa" };
+  const tieu = mot_dong(tieu_de, 300);
+  if (!tieu) throw new Error("Thiếu tiêu đề (tieu_de)");
+  // Mô tả giữ nguyên xuống dòng; YouTube nhận tối đa 5000 byte cho cả mô tả, chừa chỗ cho dấu cắt
+  let mt = String(mo_ta ?? "").replace(/\r/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim();
+  while (Buffer.byteLength(mt, "utf8") > 4800) mt = mt.slice(0, Math.floor(mt.length * 0.95));
+  ghiFile(dich, mt ? `${tieu}\n\n${mt}\n` : `${tieu}\n`);
+  return { da_luu: true, file: path.basename(dich), tu_ky_tu: mt.length };
+}
+
 export function nhanPhuDeClipNest({ ma, srt }) {
   const e = docSoClipNest()[ma];
   if (!e?.ten_file) throw new Error(`Chưa nhận video nào có mã Kho ${ma}`);

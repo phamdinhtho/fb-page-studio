@@ -1115,11 +1115,18 @@ $("#uGo").onclick = async () => {
 const ICO = { ok:"✓", canh_bao:"!", loi:"✕", cho:"…", can_xac_nhan:"?" };
 const NHAN = { ok:"đạt", canh_bao:"cảnh báo", loi:"không đạt", cho:"đang chờ", can_xac_nhan:"cần xác nhận" };
 let FLOW = [];
+let REUP = false;   // không gian đang chọn nhận video từ ClipNest (caption do ClipNest gửi, không nhờ Claude)
 
 async function loadFlow() {
   $("#flowList").innerHTML = "<span class='muted'>đang quét…</span>";
   const r = await api("/api/pipeline");
-  FLOW = r.files || []; DRY = !!r.DRY_RUN; renderMode();
+  FLOW = r.files || []; DRY = !!r.DRY_RUN; REUP = r.che_do === "reup"; renderMode();
+  const fs = document.querySelector("#s-flow .flowsteps");
+  if (fs && !fs.dataset.goc) fs.dataset.goc = fs.innerHTML;
+  if (fs) fs.innerHTML = REUP
+    ? "<span>1. ClipNest gửi video sang</span><span>→</span><span>2. Xem clip, sửa caption nếu cần</span><span>→</span>" +
+      "<span>3. Duyệt đăng lại</span><span>→</span><span>4. Chọn Facebook / YouTube, đăng hoặc hẹn giờ</span><span>→</span><span>5. Link đã đăng trả về ClipNest</span>"
+    : fs.dataset.goc;
   try { YT_CFG = await api("/api/youtube"); } catch { YT_CFG = null; }
   $("#fNote").textContent = FLOW.length + " file trong inbox + bank";
   if (!FLOW.length) return $("#flowList").innerHTML =
@@ -1169,9 +1176,9 @@ function renderFile(f, i) {
         "<div class='spread'><button class='act' onclick=\"xacNhan(" + i + ")\">" +
           (canXacNhan.ten.includes("reup") ? "Tôi đã xem clip và nguồn, duyệt đăng" : "Tôi xác nhận nội dung này do tôi tạo") + "</button></div></div>" : "") +
 
-      (f.la_video ? "<div class='spread'><button class='ghost' onclick='catFrame(" + i + ")'>Cắt frame cho Claude xem</button>" +
+      (f.la_video && !REUP ? "<div class='spread'><button class='ghost' onclick='catFrame(" + i + ")'>Cắt frame cho Claude xem</button>" +
         "<span class='muted' id='fr-" + i + "'></span></div>" : "") +
-      "<label>Caption <span class='muted'>(Claude ghi vào file .caption.md, sửa ở đây cũng được)</span></label>" +
+      "<label>Caption <span class='muted'>(" + (REUP ? "dòng đầu là tiêu đề YouTube; ClipNest gửi sẵn, sửa ở đây cũng được" : "Claude ghi vào file .caption.md, sửa ở đây cũng được") + ")</span></label>" +
       "<textarea id='cap-" + i + "'>" + esc(f.caption || "") + "</textarea>" +
       "<div id='lint-" + i + "'></div>" +
 

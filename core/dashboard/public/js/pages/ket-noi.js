@@ -77,6 +77,36 @@ async function veFacebook() {
 }
 
 // ---------------------------------------------------------------- YouTube
+const HUONG_DAN_YT = [
+  ["Tạo project", "Vào console.cloud.google.com, tạo một project (hoặc dùng project có sẵn)."],
+  ["Bật API", "APIs & Services → Library → tìm YouTube Data API v3 → Enable."],
+  ["Màn hình đồng ý OAuth", "APIs & Services → OAuth consent screen → loại External, điền tên app và email. Thêm tài khoản Google của bạn vào Test users."],
+  ["Tạo OAuth client", "Credentials → Create credentials → OAuth client ID → loại Desktop app. Copy Client ID và Client secret, dán vào ô bên dưới rồi bấm Lưu Client."],
+  ["Kết nối kênh", "Bấm Kết nối YouTube, chọn đúng tài khoản/kênh, tick đủ các ô quyền, bấm Cho phép."],
+  ["Chuyển sang In production", "Quay lại OAuth consent screen, bấm Publish app. Nếu để Testing thì token chỉ sống 7 ngày và tự mất kết nối. Google sẽ hiện cảnh báo 'app chưa xác minh' khi bạn cho phép: bấm Advanced → Continue vì đây là app của chính bạn."],
+  ["Thử đăng", "Bấm Kiểm tra sẵn sàng, rồi Thử đăng thật để biết chắc video lên được và quyền xem có được tôn trọng."],
+];
+
+function veKetQuaKiemTra(r) {
+  return h("div", { class: "checks" },
+    r.buoc.map((b) => h("div", { class: "note " + (b.ok ? "ok" : "bad") },
+      h("b", { text: (b.ok ? "✓ " : "✕ ") + b.ten }), " — ", b.thong_diep,
+      !b.ok && b.huong_dan ? h("div", { class: "small", text: "Cách sửa: " + b.huong_dan }) : null)),
+    h("div", { class: "note " + (r.san_sang ? "ok" : "warn"), text: r.san_sang ? `Sẵn sàng đăng${r.kenh ? " lên kênh " + r.kenh.ten : ""}.` : "Chưa sẵn sàng: sửa các bước ✕ ở trên rồi kiểm tra lại." }));
+}
+
+function veKetQuaThu(r) {
+  if (!r.chay) return h("div", { class: "note warn", text: r.ly_do });
+  const tot = r.upload_ok && !r.bi_khoa_private;
+  return h("div", {},
+    h("div", { class: "note " + (tot ? "ok" : r.upload_ok ? "warn" : "bad") }, r.ket_luan),
+    h("dl", { class: "kv" },
+      h("dt", { text: "Tải lên" }), h("dd", { text: r.upload_ok ? "thành công" : "thất bại" }),
+      h("dt", { text: "Yêu cầu quyền xem" }), h("dd", { text: r.che_do_yeu_cau }),
+      h("dt", { text: "YouTube áp dụng" }), h("dd", { text: r.che_do_that || "—" }),
+      h("dt", { text: "Video thử" }), h("dd", { text: r.da_xoa ? "đã xoá" : (r.video_id ? "còn trên kênh, cần xoá tay" : "không có") })));
+}
+
 async function veYouTube() {
   const box = $("#yt");
   let c;
@@ -97,16 +127,30 @@ async function veYouTube() {
     try {
       const r = await api("/api/youtube_auth_url");
       window.open(r.url, "_blank", "noopener");
-      ketQua.replaceChildren(h("div", { class: "note" }, "Đã mở trang Google. Cho phép xong thì quay lại đây và bấm Kiểm tra kênh."));
+      ketQua.replaceChildren(h("div", { class: "note" }, "Đã mở trang Google. Cho phép xong thì quay lại đây và bấm Kiểm tra sẵn sàng."));
     } catch (e) { ketQua.replaceChildren(h("div", { class: "note bad", text: e.message })); }
   });
-  const kiem = h("button", { class: "btn", type: "button", text: "Kiểm tra kênh", disabled: !c.co_refresh_token });
+
+  const kiem = h("button", { class: "btn", type: "button", text: "Kiểm tra sẵn sàng", disabled: !c.co_client });
   kiem.addEventListener("click", async () => {
-    try {
-      const r = await api("/api/youtube_check", {});
-      ketQua.replaceChildren(h("div", { class: "note ok", text: `Kênh: ${r.kenh.ten}${r.kenh.custom_url ? " (" + r.kenh.custom_url + ")" : ""}` }));
-    } catch (e) { ketQua.replaceChildren(h("div", { class: "note bad", text: e.message })); }
+    kiem.disabled = true;
+    ketQua.replaceChildren(h("div", { class: "muted", text: "Đang kiểm tra…" }));
+    try { ketQua.replaceChildren(veKetQuaKiemTra(await api("/api/youtube_san_sang"))); }
+    catch (e) { ketQua.replaceChildren(h("div", { class: "note bad", text: e.message })); }
+    kiem.disabled = false;
   });
+
+  const thu = h("button", { class: "btn", type: "button", text: "Thử đăng thật (video thử, tự xoá)", disabled: !c.co_refresh_token });
+  thu.addEventListener("click", async () => {
+    if (!confirm("Tải một video thử 1 giây lên kênh YouTube ở chế độ 'không công khai', kiểm tra rồi XOÁ ngay?\n\n"
+      + "Tốn 1 lượt upload trong hạn mức ngày. Cần đang ở chế độ ĐĂNG THẬT.")) return;
+    thu.disabled = true;
+    ketQua.replaceChildren(h("div", { class: "muted", text: "Đang tải video thử lên YouTube…" }));
+    try { ketQua.replaceChildren(veKetQuaThu(await api("/api/youtube_thu_dang", {}))); }
+    catch (e) { ketQua.replaceChildren(h("div", { class: "note bad", text: e.message })); }
+    thu.disabled = false;
+  });
+
   const ngat = h("button", { class: "btn danger", type: "button", text: "Ngắt kết nối", disabled: !c.co_refresh_token });
   ngat.addEventListener("click", async () => {
     if (!confirm("Ngắt kết nối kênh YouTube của nơi đăng này?")) return;
@@ -116,13 +160,18 @@ async function veYouTube() {
 
   box.replaceChildren(
     h("h2", { text: "YouTube" }),
-    h("p", { class: "muted small", text: "Dùng để đăng video lên kênh, kèm phụ đề .srt nếu có." }),
+    h("p", { class: "muted small", text: "Dùng để đăng và quản lý video trên kênh, kèm phụ đề .srt nếu có." }),
     kv(["Client", c.co_client ? h("span", { class: "chip ok", text: "đã có" }) : h("span", { class: "chip bad", text: "chưa có" })],
        ["Kênh", c.co_refresh_token ? h("span", { class: "chip ok", text: "đã kết nối" }) : h("span", { class: "chip bad", text: "chưa kết nối" })],
        ["Redirect URI", c.redirect_uri || ""]),
-    h("p", { class: "muted small" }, "Thêm Redirect URI ở trên vào OAuth client trên Google Cloud trước khi kết nối."),
+    h("details", { class: "more", open: !c.co_client },
+      h("summary", { text: "Hướng dẫn thiết lập từ đầu (7 bước)" }),
+      h("ol", { class: "steps" }, HUONG_DAN_YT.map(([t, d]) => h("li", {}, h("b", { text: t + ". " }), d))),
+      h("p", { class: "muted small" },
+        "Giới hạn cần biết: mỗi project mặc định được 100 lượt đăng video mỗi ngày và 10.000 đơn vị cho các thao tác khác (sửa, xoá, liệt kê). ",
+        "Nếu YouTube ép video về riêng tư, project cần qua audit của Google: phép Thử đăng thật sẽ cho biết bạn có bị không.")),
     truong("Client ID", id), truong("Client secret", secret),
-    h("div", { class: "actions" }, luu, noi, kiem, ngat),
+    h("div", { class: "actions" }, luu, noi, kiem, thu, ngat),
     ketQua);
 }
 

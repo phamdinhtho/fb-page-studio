@@ -51,10 +51,15 @@ const may = http.createServer(async (req, res) => {
         : tra(res, 400, { error: "invalid_grant", error_description: "Token has been expired or revoked." });
   }
   if (u.pathname === "/revoke") return tra(res, 200, {});
+  if (u.pathname === "/tokeninfo")
+    return tra(res, 200, { scope: kichban.thieu_quyen_info ? "https://www.googleapis.com/auth/youtube.upload"
+      : "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl" });
   if (!bearer && !u.pathname.startsWith("/upload/session")) return tra(res, 401, { error: { message: "no token" } });
 
-  if (u.pathname === "/youtube/v3/channels")
-    return tra(res, 200, { items: [{ id: "UC1", snippet: { title: "Kênh Thử", customUrl: "@kenhthu" }, contentDetails: { relatedPlaylists: { uploads: "UU1" } } }] });
+  if (u.pathname === "/youtube/v3/channels") {
+    if (kichban.api_tat) return tra(res, 403, { error: { message: "YouTube Data API v3 has not been used in project 1 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } });
+    return tra(res, 200, { items: [{ id: "UC1", snippet: { title: "Kênh Thử", customUrl: "@kenhthu" }, status: { longUploadsStatus: kichban.kenh_chua_xac_minh ? "eligible" : "allowed" }, contentDetails: { relatedPlaylists: { uploads: "UU1" } } }] });
+  }
   if (u.pathname === "/youtube/v3/playlistItems")
     return tra(res, 200, { items: [{ contentDetails: { videoId: "V1" } }, { contentDetails: { videoId: "V2" } }] });
   if (u.pathname === "/youtube/v3/videos" && req.method === "GET") {
@@ -69,7 +74,10 @@ const may = http.createServer(async (req, res) => {
     kichban.cap_nhat = JSON.parse(body.toString());
     return tra(res, 200, { id: kichban.cap_nhat.id, snippet: kichban.cap_nhat.snippet, status: kichban.cap_nhat.status });
   }
-  if (u.pathname === "/youtube/v3/videos" && req.method === "DELETE") { kichban.da_xoa = u.searchParams.get("id"); return tra(res, 204, null); }
+  if (u.pathname === "/youtube/v3/videos" && req.method === "DELETE") {
+    if (kichban.xoa_loi) return tra(res, 403, { error: { message: "forbidden", errors: [{ reason: "forbidden" }] } });
+    kichban.da_xoa = u.searchParams.get("id"); return tra(res, 204, null);
+  }
 
   if (u.pathname === "/upload/youtube/v3/videos" && req.method === "POST") {
     if (kichban.quota) return tra(res, 403, { error: { message: "quota", errors: [{ reason: "quotaExceeded" }] } });
@@ -281,6 +289,72 @@ fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.c
   const x = await YT.xoaVideo({ video_id: "V1", confirm: true });
   ok("chế độ thử: vẫn đọc danh sách, nhưng sửa và xoá không gọi nền tảng",
     l.video.length === 2 && u.DRY_RUN === true && x.DRY_RUN === true && !kichban.cap_nhat && !kichban.da_xoa, JSON.stringify({ u, x }).slice(0, 160));
+}
+datEnv("false");
+fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.com\nYT_CLIENT_SECRET=GOCSPX-secret-secret\nYT_REFRESH_TOKEN=RT-1\n");
+
+console.log("\nSẴN SÀNG ĐĂNG");
+{
+  reset();
+  const r = await YT.kiemTraSanSang();
+  ok("đủ điều kiện: sẵn sàng, thấy tên kênh", r.san_sang === true && r.kenh.ten === "Kênh Thử" && r.buoc.every((b) => b.ok), JSON.stringify(r.buoc.map((b) => [b.ma, b.ok])));
+}
+{
+  reset({ thieu_quyen_info: true });
+  const r = await YT.kiemTraSanSang();
+  const q = r.buoc.find((b) => b.ma === "quyen");
+  ok("thiếu quyền: báo đúng quyền thiếu, có hướng dẫn, dừng trước bước kênh", r.san_sang === false && q && !q.ok && /force-ssl/.test(q.thong_diep) && q.huong_dan && !r.buoc.some((b) => b.ma === "kenh"));
+}
+{
+  reset({ api_tat: true });
+  const r = await YT.kiemTraSanSang();
+  const k = r.buoc.find((b) => b.ma === "kenh");
+  ok("API chưa bật: nói rõ cách bật YouTube Data API v3", r.san_sang === false && k && !k.ok && /Enable|bật/i.test(k.huong_dan) && /YouTube Data API v3/.test(k.thong_diep));
+}
+{
+  reset({ kenh_chua_xac_minh: true });
+  const r = await YT.kiemTraSanSang();
+  ok("kênh chưa xác minh: cảnh báo video dài, vẫn sẵn sàng cho video ngắn", r.san_sang === true && r.buoc.some((b) => b.ma === "video_dai" && !b.ok));
+}
+{
+  const cu = docEnv();
+  fs.writeFileSync(ENVF, cu.replace("YT_REFRESH_TOKEN=RT-1", "YT_REFRESH_TOKEN=RT-het-han"));
+  reset();
+  const r = await YT.kiemTraSanSang();
+  const t = r.buoc.find((b) => b.ma === "token");
+  ok("refresh token hết hạn: nhắc chế độ Testing 7 ngày", r.san_sang === false && t && !t.ok && /7 ngày/.test(t.thong_diep + t.huong_dan));
+  fs.writeFileSync(ENVF, cu);
+}
+
+console.log("\nPHÉP THỬ ĐĂNG THẬT");
+{
+  reset();
+  const r = await YT.thuDangThat();
+  ok("đăng thật: upload được, quyền xem đúng, đã xoá video thử", r.chay && r.upload_ok && r.che_do_yeu_cau === "unlisted" && r.che_do_that === "unlisted"
+    && r.bi_khoa_private === false && r.da_xoa === true && kichban.da_xoa === "VID123", JSON.stringify(r));
+  ok("video thử được tải ở chế độ unlisted và xoá ngay trong cùng lần chạy", kichban.meta.status.privacyStatus === "unlisted" && /tự xoá/.test(kichban.meta.snippet.title));
+}
+{
+  reset({ ep_private: true });
+  const r = await YT.thuDangThat();
+  ok("project chưa audit: phát hiện bị ép private + giải thích + vẫn xoá video thử", r.upload_ok && r.bi_khoa_private === true && r.da_xoa === true && /audit/i.test(r.ket_luan), r.ket_luan);
+}
+{
+  reset({ quota: true });
+  const r = await YT.thuDangThat();
+  ok("hết quota: upload_ok=false, không gọi xoá", r.upload_ok === false && /quotaExceeded|Hết hạn mức/.test(r.loi) && !kichban.da_xoa);
+}
+{
+  reset({ xoa_loi: true });
+  const r = await YT.thuDangThat();
+  ok("xoá lỗi: báo rõ video thử còn trên kênh + link xoá tay", r.upload_ok && r.da_xoa === false && /xoá tay/.test(r.ket_luan) && /studio\.youtube\.com/.test(r.studio || ""));
+}
+datEnv("true");
+fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.com\nYT_CLIENT_SECRET=GOCSPX-secret-secret\nYT_REFRESH_TOKEN=RT-1\n");
+{
+  reset();
+  const r = await YT.thuDangThat();
+  ok("chế độ thử: không chạy, không tải gì lên", r.chay === false && !log.some((l) => l.p.startsWith("/upload")));
 }
 datEnv("false");
 fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.com\nYT_CLIENT_SECRET=GOCSPX-secret-secret\nYT_REFRESH_TOKEN=RT-1\n");

@@ -94,6 +94,8 @@ function dsKhongGian() {
         slug, ten: m.ten || slug, mo_ta: m.mo_ta || null, che_do: m.che_do || null,
         page_id: env.FB_PAGE_ID || null,   // chỉ một nguồn: .env
         co_token: !!env.FB_PAGE_ACCESS_TOKEN,
+        co_facebook: !!(env.FB_PAGE_ID && env.FB_PAGE_ACCESS_TOKEN),
+        co_youtube: !!(env.YT_CLIENT_ID && env.YT_CLIENT_SECRET && env.YT_REFRESH_TOKEN),
         dry_run: String(env.FB_DRY_RUN ?? "true").toLowerCase() !== "false",
         dang_chon: slug === d.current,
       };

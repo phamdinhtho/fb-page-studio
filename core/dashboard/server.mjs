@@ -37,6 +37,8 @@ const ROUTES = {
   "GET /api/youtube_auth_url": async () => YT.taoUrlXacThuc(),
   "POST /api/youtube_check": async () => YT.check(),
   "POST /api/youtube_ngat": async () => YT.ngatKetNoi(),
+  "GET /api/youtube_san_sang": async () => YT.kiemTraSanSang(),     // rẻ, không tạo gì trên kênh
+  "POST /api/youtube_thu_dang": async () => YT.thuDangThat(),       // đăng video thử 1 giây rồi xoá ngay
 
   // ---- Hàng chờ và đăng ----
   "GET /api/pipeline": async () => ({ files: P.listPipeline(), DRY_RUN: A.isDryRun() }),

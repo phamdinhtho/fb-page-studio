@@ -22,6 +22,21 @@ Công tắc **chế độ thử / đăng thật** ở thanh trên dùng chung ch
 
 Chi tiết cấu trúc và API: [core/dashboard/README.md](core/dashboard/README.md).
 
+## YouTube: thiết lập và kiểm tra
+
+Cần một OAuth client loại **Desktop app** trong Google Cloud (hướng dẫn 7 bước nằm ngay ở trang Kết nối). Sau khi kết nối, trang Kết nối có hai phép kiểm:
+
+| Phép kiểm | Làm gì | Tốn |
+|---|---|---|
+| **Kiểm tra sẵn sàng** | Client → đã kết nối → token còn sống → đủ quyền → API đã bật và thấy kênh; mỗi bước hỏng có cách sửa | ~2 đơn vị quota, không tạo gì trên kênh |
+| **Thử đăng thật** | Tải video thử 1 giây ở chế độ `unlisted`, đọc lại quyền xem YouTube áp dụng, rồi xoá ngay | 1 lượt upload; cần bật ĐĂNG THẬT |
+
+Ba điều cần biết (theo tài liệu YouTube Data API, kiểm lại 10/2026):
+
+- **App ở trạng thái Testing thì refresh token chết sau 7 ngày** → vào OAuth consent screen bấm Publish app (In production).
+- **Hạn mức:** `videos.insert` có bucket riêng mặc định 100 lượt/ngày; các thao tác khác (sửa, xoá, liệt kê, phụ đề) dùng chung 10.000 đơn vị/ngày.
+- **Project chưa audit có thể bị ép video về riêng tư.** Tài liệu của Google tự mâu thuẫn về việc này, nên phép Thử đăng thật là cách duy nhất biết chắc. Nếu bị ép, xin audit bằng form "YouTube API Services Audit and Quota Extension".
+
 ## Nơi đăng
 
 Mỗi Page Facebook hoặc kênh YouTube là một thư mục `khong-gian/<slug>/`:

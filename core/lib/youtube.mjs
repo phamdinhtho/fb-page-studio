@@ -5,15 +5,18 @@
 //   chốt an toàn  dùng CHUNG công tắc thử với Facebook (FB_DRY_RUN): một công tắc, không lệch.
 //                 Chế độ thử chặn cả đăng, sửa lẫn xoá; chỉ đọc danh sách là chạy thật.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { Readable } from "node:stream";
 import { rootDir, ghiEnv, env } from "./core.mjs";
 import { isDryRun } from "./actions.mjs";
+import { VIDEO_THU_BASE64 } from "./video-thu.mjs";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
+const TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo";
 const API = "https://www.googleapis.com/youtube/v3";
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3";
 
@@ -54,8 +57,8 @@ export function cauHinh() {
 function can({ refresh = true } = {}) {
   const c = chon(env());
   const kg = kgTen();
-  if (!c.id || !c.secret) throw new Error(`Chưa có YT_CLIENT_ID / YT_CLIENT_SECRET — điền ở tab Cấu hình, hoặc vào khong-gian/${kg}/.env`);
-  if (refresh && !c.rt) throw new Error(`Không gian "${kg}" chưa kết nối kênh YouTube — bấm "Kết nối YouTube" ở tab Cấu hình.`);
+  if (!c.id || !c.secret) throw new Error(`Chưa có YT_CLIENT_ID / YT_CLIENT_SECRET — điền ở trang Kết nối, hoặc vào khong-gian/${kg}/.env`);
+  if (refresh && !c.rt) throw new Error(`Không gian "${kg}" chưa kết nối kênh YouTube — bấm "Kết nối YouTube" ở trang Kết nối.`);
   return c;
 }
 
@@ -111,7 +114,7 @@ async function tokenPost(form) {
   const j = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (j.error === "invalid_grant" && form.grant_type === "refresh_token")
-      throw new Error("Refresh token YouTube đã hết hạn hoặc bị thu hồi — kết nối lại ở tab Cấu hình. "
+      throw new Error("Refresh token YouTube đã hết hạn hoặc bị thu hồi — kết nối lại ở trang Kết nối. "
         + "(Nếu màn hình đồng ý OAuth còn ở chế độ Testing thì token chỉ sống 7 ngày: chuyển sang In production.)");
     throw new Error(`Google OAuth: ${j.error_description || j.error || res.status}`);
   }
@@ -174,6 +177,9 @@ const LY_DO = {
   mediaBodyRequired: "Thiếu nội dung file.",
   forbiddenCaption: "Không thêm được phụ đề cho video này.",
   thumbnailForbidden: "Kênh chưa xác minh số điện thoại nên chưa đặt được ảnh bìa tuỳ chỉnh.",
+  accessNotConfigured: "YouTube Data API v3 chưa được bật cho project Google Cloud này (APIs & Services → Library → YouTube Data API v3 → Enable).",
+  rateLimitExceeded: "Gọi API quá nhanh, thử lại sau ít phút.",
+  channelNotFound: "Không thấy kênh YouTube của tài khoản này.",
 };
 function loiYT(status, j, text) {
   const e = j?.error;
@@ -486,4 +492,113 @@ export async function xoaVideo({ video_id, confirm } = {}) {
   if (isDryRun()) return dry(`YouTube: xoá video ${video_id}`, {});
   await yt(`${API}/videos?id=${encodeURIComponent(video_id)}`, { method: "DELETE" });
   return { da_xoa: true, video_id };
+}
+
+// ---- kiểm tra sẵn sàng đăng ---------------------------------------------------------
+
+/**
+ * Danh sách kiểm TỪNG BƯỚC trước khi đăng, rẻ (khoảng 2 đơn vị quota) và không tạo gì trên kênh:
+ * client → đã kết nối → refresh token còn sống → đủ quyền → API đã bật + thấy kênh.
+ * Mỗi bước hỏng có hướng dẫn sửa; bước hỏng thì không chạy các bước sau.
+ */
+export async function kiemTraSanSang() {
+  const buoc = [];
+  const them = (ma, ten, ok, thong_diep, huong_dan = null) => { buoc.push({ ma, ten, ok, thong_diep, huong_dan }); return ok; };
+  const ra = () => ({ san_sang: buoc.length > 0 && buoc.every((b) => b.ok), buoc, kenh: null, ...extra });
+  const extra = {};
+  const c = chon(env());
+
+  if (!them("client", "Client OAuth", !!(c.id && c.secret), c.id ? "Đã có Client ID và secret" : "Chưa có Client ID / secret",
+    "Tạo OAuth client loại Desktop app trong Google Cloud, rồi dán Client ID và secret ở khối YouTube.")) return ra();
+  if (!them("ket_noi", "Đã kết nối kênh", !!c.rt, c.rt ? "Đã có refresh token" : "Chưa kết nối kênh",
+    "Bấm Kết nối YouTube và cho phép đủ các ô quyền.")) return ra();
+
+  let tk;
+  try { tk = await accessToken(); them("token", "Token còn dùng được", true, "Google cấp được access token mới"); }
+  catch (e) {
+    them("token", "Token còn dùng được", false, e.message,
+      "Kết nối lại. Nếu màn hình đồng ý OAuth đang ở trạng thái Testing thì token chỉ sống 7 ngày: chuyển sang In production.");
+    return ra();
+  }
+
+  try {
+    const r = await fetch(`${TOKENINFO_URL}?access_token=${encodeURIComponent(tk)}`);
+    const j = await r.json().catch(() => ({}));
+    const co = String(j.scope || "").split(" ");
+    const thieu = SCOPES.filter((s) => !co.includes(s));
+    if (r.ok && j.scope) them("quyen", "Đủ quyền", thieu.length === 0,
+      thieu.length ? `Thiếu quyền: ${thieu.map((s) => s.split("/").pop()).join(", ")}` : "Có quyền đăng và quản lý video",
+      "Kết nối lại và tick đủ các ô quyền trên màn hình Google.");
+  } catch { /* không đọc được tokeninfo thì bỏ bước này, các bước sau vẫn chứng minh được */ }
+  if (buoc.some((b) => !b.ok)) return ra();
+
+  try {
+    const { json } = await yt(`${API}/channels?part=snippet,status&mine=true`);
+    const k = json?.items?.[0];
+    if (!k) { them("kenh", "Thấy kênh YouTube", false, "Tài khoản Google này chưa có kênh",
+      "Tạo kênh YouTube cho tài khoản, hoặc nếu là tài khoản thương hiệu thì chọn đúng kênh khi cấp quyền."); return ra(); }
+    them("kenh", "Thấy kênh YouTube", true, `Kênh: ${k.snippet?.title || k.id}`);
+    extra.kenh = { id: k.id, ten: k.snippet?.title || null, custom_url: k.snippet?.customUrl || null };
+    const dai = k.status?.longUploadsStatus;
+    if (dai && dai !== "allowed" && dai !== "longUploadsUnspecified") {
+      them("video_dai", "Video dài hơn 15 phút", false, `Kênh chưa được tải video dài (${dai})`,
+        "Xác minh số điện thoại cho kênh tại youtube.com/verify. Video dưới 15 phút không bị ảnh hưởng.");
+    }
+  } catch (e) {
+    them("kenh", "API đã bật và thấy kênh", false, e.message,
+      /accessNotConfigured|API.*(not|chưa).*(enabled|bật)/i.test(e.message)
+        ? "Bật YouTube Data API v3 cho project Google Cloud của Client ID đang dùng." : "Kiểm lại kết nối ở trên.");
+  }
+  // video_dai chỉ là cảnh báo, không chặn đăng video ngắn
+  return { san_sang: buoc.filter((b) => b.ma !== "video_dai").every((b) => b.ok), buoc, ...extra };
+}
+
+/**
+ * Phép thử ĐĂNG THẬT: tải lên video thử 1 giây ở chế độ "không công khai", đọc lại quyền xem YouTube thực sự áp dụng,
+ * rồi XOÁ ngay. Là cách duy nhất để biết: upload chạy được không, và project có bị YouTube ép video về riêng tư
+ * (project chưa audit) hay không. Tốn 1 lượt upload trong hạn mức ngày. Không chạy ở chế độ thử.
+ */
+export async function thuDangThat() {
+  can();
+  if (isDryRun()) {
+    return { chay: false, ly_do: "Đang ở chế độ thử. Phép thử này tải một video thật lên kênh nên cần bật ĐĂNG THẬT (công tắc ở thanh trên) rồi chạy lại." };
+  }
+  const cfg = cauHinh().mac_dinh;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "studio-yt-"));
+  const file = path.join(dir, "thu.mp4");
+  fs.writeFileSync(file, Buffer.from(VIDEO_THU_BASE64, "base64"));
+  const ra = { chay: true, upload_ok: false, che_do_yeu_cau: "unlisted", che_do_that: null, bi_khoa_private: false, da_xoa: false, video_id: null };
+  let id = null;
+  try {
+    const meta = {
+      snippet: {
+        title: `Studio thử đăng ${new Date().toISOString().slice(0, 16).replace("T", " ")} (tự xoá)`,
+        description: "Video thử của Studio để kiểm tra kết nối. Sẽ được xoá ngay.",
+        categoryId: cfg.danh_muc, defaultLanguage: cfg.ngon_ngu,
+      },
+      status: { privacyStatus: "unlisted", selfDeclaredMadeForKids: false },
+    };
+    const v = await uploadVideo({ file, meta, mime: "video/mp4" });
+    id = v.id;
+    ra.upload_ok = true;
+    ra.video_id = id;
+    ra.che_do_that = v.status?.privacyStatus || null;
+    ra.bi_khoa_private = ra.che_do_that === "private";
+  } catch (e) {
+    ra.loi = e.message;
+  } finally {
+    if (id) {
+      try { await yt(`${API}/videos?id=${encodeURIComponent(id)}`, { method: "DELETE" }); ra.da_xoa = true; }
+      catch (e) { ra.loi_xoa = e.message; ra.studio = `https://studio.youtube.com/video/${id}/edit`; }
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  ra.ket_luan = !ra.upload_ok
+    ? `Không đăng được: ${ra.loi}`
+    : ra.bi_khoa_private
+      ? "Đăng được, nhưng YouTube ép video về RIÊNG TƯ dù yêu cầu 'không công khai': project Google Cloud chưa được audit. "
+        + "Video đăng qua Studio sẽ ở chế độ riêng tư tới khi project qua audit (form YouTube API Services Audit and Quota Extension). Bạn vẫn đổi sang công khai thủ công trong YouTube Studio được."
+      : `Đăng được và quyền xem được tôn trọng (YouTube áp dụng '${ra.che_do_that}').`;
+  if (ra.upload_ok && !ra.da_xoa) ra.ket_luan += ` Chưa xoá được video thử, hãy xoá tay: ${ra.studio}`;
+  return ra;
 }

@@ -38,11 +38,11 @@ async function taiHangCho() {
 
   const san = sanSang();
   const thieu = [];
-  if (!san.facebook) thieu.push("Facebook chưa kết nối cho nơi đăng này");
-  if (!san.youtube) thieu.push("YouTube chưa kết nối");
-  $("#notice").replaceChildren(thieu.length
-    ? h("div", { class: "note warn" }, thieu.join(" · ") + ". ", h("a", { href: "ket-noi.html", text: "Kết nối" }))
-    : "");
+  if (!san.facebook) thieu.push("Facebook");
+  if (!san.youtube) thieu.push("YouTube");
+  $("#notice").replaceChildren(!thieu.length ? "" : h("div", { class: "note " + (thieu.length === 2 ? "warn" : "") },
+    thieu.length === 2 ? "Nơi đăng này chưa kết nối nền tảng nào. " : `Chưa kết nối ${thieu.join(", ")} cho nơi đăng này. `,
+    h("a", { href: "ket-noi.html", text: "Kết nối" })));
 
   const files = r.files || [];
   $("#count").textContent = files.length ? `${files.length} video chờ đăng` : "";
@@ -123,7 +123,9 @@ function veThe(f) {
     : h("div", { class: "row" }, kieuRadio("photos", "Ảnh", true, null, true));
   const fbGio = chonThoiDiem("fbgio-" + f.ten, { choNhap: f.la_video });
   const fbThan = [h("label", { class: "field" }, "Caption", fbCap), h("div", { class: "field-row" }, h("span", { class: "flabel", text: "Kiểu đăng" }), kieuEl), fbGio.el];
-  const fb = khungNenTang("Facebook", {
+  // Nơi đăng chỉ dùng YouTube thì không bày khối Facebook bị khoá ra làm rối
+  const anFb = !san.facebook && !dich.includes("facebook");
+  const fb = anFb ? null : khungNenTang("Facebook", {
     bat: !dich.length || dich.includes("facebook"), khoa: !san.facebook,
     lyDoKhoa: "chưa kết nối Facebook cho nơi đăng này",
   }, fbThan);
@@ -186,7 +188,7 @@ function veThe(f) {
         f.nguon === "bank" ? h("span", { class: "chip", text: "Dự trữ" }) : null),
       ghiChu,
       duyet,
-      fb.el,
+      fb ? fb.el : null,
       yt ? yt.el : null,
       h("div", { class: "actions" }, nut, h("span", { class: "muted small", text: studio.dryRun ? "Chế độ thử: không đăng thật." : "ĐĂNG THẬT lên nền tảng." })),
       ketQua));
@@ -213,7 +215,7 @@ function kiemGioHen(g) {
 
 async function dang(c) {
   const { f, duyet, fb, fbCap, fbKieu, fbGio, yt, ytTieu, ytMoTa, ytChe, ytNhan, ytGio, nut, ketQua } = c;
-  const dangFb = fb.cb.checked && !fb.cb.disabled;
+  const dangFb = !!fb && fb.cb.checked && !fb.cb.disabled;
   const dangYt = !!yt && yt.cb.checked && !yt.cb.disabled;
   if (!dangFb && !dangYt) return toast("Hãy bật ít nhất một nền tảng để đăng.");
   if (duyet && !duyet.querySelector("input").checked) return toast("Hãy xem clip và nguồn rồi tích ô đồng ý đăng lại.");

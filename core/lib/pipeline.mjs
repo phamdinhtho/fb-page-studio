@@ -114,15 +114,12 @@ export function analyze(absPath) {
   const st = fs.statSync(absPath);
   const MB = +(st.size / 1048576).toFixed(2);
   const video = isVideo(ten);
-  const reup = laKhongGianReup();      // page nhận video của người khác từ ClipNest (page.json: che_do)
 
   // 1. NHẬN FILE
-  const dungTen = /^\d{4}-\d{2}-\d{2}_\d{4}_/.test(ten);
   buoc.push(step("nhan_file", "Nhận file", MB > 0 ? "ok" : "loi",
-    `${video ? "Video" : "Ảnh"} · ${MB} MB · ${st.mtime.toLocaleString("vi-VN")}`,
-    dungTen ? null : "Tên chưa theo quy ước YYYY-MM-DD_HHMM_bối-cảnh — không chặn, nhưng nên đổi"));
+    `${video ? "Video" : "Ảnh"} · ${MB} MB · ${st.mtime.toLocaleString("vi-VN")}`, null));
 
-  // 2. KỸ THUẬT
+  // 2. KỸ THUẬT — chỉ chặn khi không thể đăng ở đâu cả; tỉ lệ ngang chỉ loại Reels (YouTube vẫn nhận)
   const md = mdls(absPath, ["kMDItemPixelWidth", "kMDItemPixelHeight", "kMDItemDurationSeconds", "kMDItemCodecs"]);
   const truc = video ? docMp4(absPath) : docAnh(absPath);
   const W = truc.W || +md.kMDItemPixelWidth || 0;
@@ -132,66 +129,26 @@ export function analyze(absPath) {
   if (!W || !H) canh_kt.push("không đọc được kích thước");
   if (video) {
     const tyle = W && H ? +(W / H).toFixed(3) : 0;
-    if (tyle && Math.abs(tyle - 9 / 16) > 0.02) {
-      // Page reup có YouTube là đích: tỉ lệ ngang không chặn cả file, chỉ loại Reels khỏi lựa chọn
-      (reup ? canh_kt : loi_kt).push(`tỉ lệ ${W}×${H} (${tyle}) không phải 9:16 → không đăng Reels được, chỉ đăng video thường${reup ? " / YouTube" : ""}`);
-    }
+    if (tyle && Math.abs(tyle - 9 / 16) > 0.02) canh_kt.push(`tỉ lệ ${W}×${H} không phải 9:16 → không đăng Reels được, chỉ đăng video thường hoặc YouTube`);
     if (Number.isFinite(giay) && giay < 3) loi_kt.push(`chỉ ${giay}s, quá ngắn`);
-    if (Number.isFinite(giay) && giay > 90) canh_kt.push(`${giay}s, dài hơn khung 15–45s ở 07-posting-playbook.md`);
-    if (Number.isFinite(giay) && giay < 15) canh_kt.push(`${giay}s, ngắn hơn khung 15–45s (chấp nhận cho bài đời thường)`);
   }
   buoc.push(step("ky_thuat", "Kiểm kỹ thuật", loi_kt.length ? "loi" : canh_kt.length ? "canh_bao" : "ok",
     `${W && H ? `${W}×${H}` : "không đọc được kích thước"}${Number.isFinite(giay) ? ` · ${giay}s` : ""}${md.kMDItemCodecs ? " · " + md.kMDItemCodecs : ""}`,
     [...loi_kt, ...canh_kt].join(" · ") || null));
 
-  // 3. NGUỒN GỐC (luật A2, H50)
-  const wf = mdls(absPath, ["kMDItemWhereFroms"]).kMDItemWhereFroms || "";
+  // 3. NGUỒN: video từ ClipNest là của người khác nên cần chủ page duyệt; file tự thêm thì không cần
   const txt = fs.existsSync(sidecarTxt(absPath)) ? fs.readFileSync(sidecarTxt(absPath), "utf8") : "";
-  const daXacNhan = /TRẠNG THÁI:\s*✅/.test(txt) || /chủ page xác nhận/i.test(txt);
+  const daXacNhan = /TRẠNG THÁI:\s*✅/.test(txt) || /chủ page xác nhận|duyệt đăng lại/i.test(txt);
   const chuaDuoc = /TRẠNG THÁI:\s*⛔/.test(txt);
-  const dangNgoTen = TEN_DANG_NGO.test(ten) || /Tên file gốc có dấu hiệu|đi qua công cụ tải web/i.test(txt);
-  // Chủ page có khai báo thường trực: mọi file là nội dung của mình (xem ghi chú A2).
-  // Nên bước này KHÔNG chặn nữa — chỉ ghi nhận, và chỉ chặn khi chính chủ page
-  // đánh dấu file là lấy từ nơi khác mà chưa xác nhận lại.
-  const canXN = chuaDuoc && !daXacNhan;
-  const laAI = /🤖 SINH BẰNG AI/.test(txt);
-  const aiModel = txt.match(/SINH BẰNG AI — model:\s*(.+)/)?.[1]?.trim() || "?";
-  const dauVet = wf ? `metadata macOS: ${wf.slice(0, 80)}` : dangNgoTen ? "tên file gốc đi qua công cụ tải web" : null;
   const cn = docKhoiClipNest(txt);
   const nguonCN = cn ? `${cn.nen_tang || "nền tảng khác"}${cn.kenh ? " · " + cn.kenh : ""} — ${cn.nguon_url || "(không có link)"}` : "";
-  if (reup) {
-    const choDuyet = !daXacNhan && (canXN || !cn);
-    buoc.push(step("nguon_goc", "Nguồn gốc (reup)",
-      choDuyet ? "can_xac_nhan" : "ok",
-      !cn ? (daXacNhan ? "Đã duyệt tay, không có thông tin nguồn từ ClipNest" : "Không đi qua ClipNest nên không có link gốc — duyệt tay nếu bạn biết nguồn")
-        : choDuyet ? `Video của người khác, chờ bạn duyệt đăng lại: ${nguonCN}`
-        : `Đã duyệt đăng lại: ${nguonCN}`,
-      choDuyet ? `Xem clip và nguồn rồi bấm duyệt.${cn?.tieu_de ? " Tiêu đề đã dịch: " + cn.tieu_de : ""}` : null));
-  } else
-  buoc.push(step("nguon_goc", "Ghi nhận nguồn gốc",
-    canXN ? "can_xac_nhan" : laAI ? "canh_bao" : "ok",
-    canXN ? "Chủ page đã đánh dấu file này là lấy từ nơi khác"
-          : laAI ? `Sinh bằng AI — ${aiModel}`
-          : "Nội dung của chủ page (khai báo thường trực A2)",
-    canXN ? "Bấm xác nhận sở hữu nếu vẫn muốn đăng (luật A2, H50)"
-          : laAI ? "Luật A1: bật nhãn AI của Facebook VÀ caption phải có dấu hiệu AI trước khi đăng"
-          : dauVet ? `Dấu vết đã lưu vào file .txt — ${dauVet}. Không chặn đăng.` : null));
+  const choDuyet = (!!cn || chuaDuoc) && !daXacNhan;
+  buoc.push(step("nguon_goc", "Nguồn video",
+    choDuyet ? "can_xac_nhan" : "ok",
+    cn ? (choDuyet ? `Từ ClipNest, chờ bạn duyệt: ${nguonCN}` : `Đã duyệt: ${nguonCN}`) : "Video tự thêm vào",
+    choDuyet ? `Xem clip và nguồn rồi duyệt.${cn?.tieu_de ? " Tiêu đề đã dịch: " + cn.tieu_de : ""}` : null));
 
-  // 4. NGƯỜI TRONG KHUNG (luật 53)
-  const t53 = txt.match(/NGƯỜI TRONG KHUNG \(luật 53\)\n([\s\S]*?)(?=\n\n|$)/)?.[1] || "";
-  const cam53 = /⛔/.test(t53);
-  const chua53 = /⬜/.test(t53) || !t53.trim();
-  if (reup) buoc.push(step("nguoi_53", "Người trong khung",
-    "ok", "Page reup không dùng luật 53", "Mặt người rõ hoặc trẻ em: ghi vào .notes.md để cân nhắc khi duyệt"));
-  else
-  buoc.push(step("nguoi_53", "Người trong khung (53)",
-    cam53 ? "loi" : chua53 ? "can_xac_nhan" : "ok",
-    cam53 ? "Có khách lạ / nhân viên quán — luật 53 cấm"
-      : chua53 ? "Chưa khai thuộc tầng nào — luật 53 coi như khách lạ"
-      : t53.split("\n")[0].replace(/^\s*✅\s*/, "").trim(),
-    t53.trim() ? t53.trim() : "Khai ở ô \"Người trong khung\" khi upload, hoặc bấm khai lại bên dưới"));
-
-  // 5. TRÙNG LẶP (luật D25 — không dùng lại trong 90 ngày)
+  // 4. TRÙNG LẶP: cùng nội dung, cùng tên, hoặc cùng link gốc đã đăng
   const hash = sha(absPath);
   let trung = null;
   try {
@@ -200,71 +157,47 @@ export function analyze(absPath) {
     }
   } catch { /* chưa có used */ }
   const idx = fs.existsSync(INDEX()) ? fs.readFileSync(INDEX(), "utf8") : "";
-  // File reup đã đăng một nền tảng mà còn chờ nền tảng kia: tên đã vào _index.md là bình thường
   const so = cn ? docSoClipNest() : {};
-  const dangDo = !!(cn && so[cn.ma] && Object.keys(so[cn.ma].dang || {}).length);
+  const dangDo = !!(cn && so[cn.ma] && Object.keys(so[cn.ma].dang || {}).length);   // đã đăng một nơi, còn nơi kia: không tính là trùng
   const tenTrongSo = !dangDo && idx.includes(ten);
-  // Cùng link gốc đã đăng bằng một mã Kho khác (cùng video tải hai lần)
   const trungNguon = cn?.nguon_url
     ? Object.values(so).find((e) => e.ma !== cn.ma && e.nguon_url === cn.nguon_url && Object.keys(e.dang || {}).length)
     : null;
   buoc.push(step("trung_lap", "Kiểm trùng lặp", trung || tenTrongSo || trungNguon ? "loi" : "ok",
-    trung ? `Trùng nội dung với file đã dùng: ${trung}`
-      : tenTrongSo ? "Tên file đã có trong posts/_index.md"
+    trung ? `Trùng nội dung với file đã đăng: ${trung}`
+      : tenTrongSo ? "Tên file đã có trong sổ đã đăng"
       : trungNguon ? `Cùng link gốc đã đăng bằng mã Kho ${trungNguon.ma}`
-      : dangDo ? `Đã đăng ${Object.keys(so[cn.ma].dang).join(", ")}, đang chờ nền tảng còn lại`
-      : `Chưa từng dùng · hash ${hash}`,
-    trung || tenTrongSo ? "Luật D25: không dùng lại trong 90 ngày" : trungNguon ? "Một nguồn chỉ đăng một lần" : null));
+      : dangDo ? `Đã đăng ${Object.keys(so[cn.ma].dang).join(", ")}, còn nơi chưa đăng`
+      : "Chưa từng đăng",
+    trungNguon ? "Một nguồn chỉ đăng một lần" : null));
 
-  // 6. GHI CHÚ CỦA CLAUDE (sau khi xem frame). Page reup không có bước này: caption đến từ ClipNest.
-  const notesPath = absPath.replace(/\.[^.]+$/, ".notes.md");
-  const notes = fs.existsSync(notesPath) ? fs.readFileSync(notesPath, "utf8").trim() : "";
-  if (!reup) {
-    const coCanhBao = /⚠|CẢNH BÁO|vi phạm|H5[23]|chữ cháy/i.test(notes);
-    buoc.push(step("ghi_chu", "Claude đã xem clip",
-      !notes ? "cho" : coCanhBao ? "canh_bao" : "ok",
-      !notes ? (video ? "Chưa cắt frame / chưa xem. Bấm \"Cắt frame\" rồi nhắn Claude" : "Chưa xem")
-             : coCanhBao ? "Đã xem — CÓ điểm cần lưu ý" : "Đã xem — không có vấn đề",
-      notes || null));
-  }
-
-  // 7. CAPTION
+  // 5. CAPTION: ClipNest gửi sẵn (dòng đầu là tiêu đề YouTube, tối đa 100 ký tự), sửa được trước khi đăng
   const cap = fs.existsSync(sidecarCap(absPath)) ? fs.readFileSync(sidecarCap(absPath), "utf8").trim() : "";
-  if (reup) {
-    // Tiêu đề và mô tả đã dịch do ClipNest gửi, sửa được ở ô Caption. Dòng đầu là tiêu đề YouTube (tối đa 100 ký tự).
-    const dong1 = [...(cap.split("\n").find((l) => l.trim()) || "").replace(/^#+\s*/, "")];
-    const dai = cn?.dich?.includes("youtube") && dong1.length > 100;
-    buoc.push(step("caption", "Caption", !cap ? "cho" : dai ? "canh_bao" : "ok",
-      !cap ? "ClipNest chưa gửi caption. Nhập ở ô Caption bên dưới"
-           : dai ? `Dòng đầu ${dong1.length} ký tự — YouTube chỉ nhận tiêu đề tối đa 100` : `${cap.split(/\s+/).length} từ · từ ClipNest, sửa được`,
-      cap || null));
-  } else {
-    buoc.push(step("caption", "Caption", cap ? "ok" : "cho",
-      cap ? `${cap.split(/\s+/).length} từ` : "Chưa có. Nhắn Claude \"đọc file trong inbox và viết caption\"",
-      cap || null));
-
-    // 8. LINT
-    const vp = cap ? lintCaption(cap) : [];
-    buoc.push(step("lint", "Soi luật caption", !cap ? "cho" : vp.length === 0 ? "ok" : isHardViolation(vp) ? "loi" : "canh_bao",
-      !cap ? "chờ caption" : vp.length === 0 ? "Không vi phạm" : `${vp.length} vi phạm${isHardViolation(vp) ? " (có vi phạm CỨNG)" : ""}`,
-      vp.length ? vp.join("\n") : null));
-  }
+  const dong1 = [...(cap.split("\n").find((l) => l.trim()) || "").replace(/^#+\s*/, "")];
+  const dai = dong1.length > 100;
+  buoc.push(step("caption", "Caption", !cap ? "cho" : dai ? "canh_bao" : "ok",
+    !cap ? "Chưa có caption — nhập ở ô Caption"
+         : dai ? `Dòng đầu ${dong1.length} ký tự — YouTube chỉ nhận tiêu đề tối đa 100` : `${cap.split(/\s+/).length} từ`,
+    null));
 
   const chan = buoc.some((b) => b.trang_thai === "loi" || b.trang_thai === "can_xac_nhan" || b.trang_thai === "cho");
   const dung916 = !!(W && H && Math.abs(W / H - 9 / 16) <= 0.02);
   const ngan = Number.isFinite(giay) && giay < 3;
   return {
     ten, duong_dan: absPath, la_video: video, MB, hash,
-    // Mỗi nền tảng đích có điều kiện riêng — bảng điều khiển và ClipNest đọc để biết file đăng được đâu
+    // Mỗi nơi đăng có điều kiện riêng — giao diện đọc để biết file đăng được đâu
     dich: {
       facebook_reel: { ok: video && dung916 && !ngan, ly_do: !video ? "không phải video" : !dung916 ? "không phải 9:16" : ngan ? "dưới 3 giây" : null },
+      facebook_video: { ok: video && !ngan, ly_do: !video ? "không phải video" : ngan ? "dưới 3 giây" : null },
+      facebook_anh: { ok: !video, ly_do: video ? "là video" : null },
       youtube: { ok: video && !ngan, ly_do: !video ? "không phải video" : ngan ? "dưới 3 giây" : null },
     },
     clipnest: cn,
     W, H, giay: Number.isFinite(giay) ? giay : null, buoc,
     san_sang: !chan,
+    can_duyet: choDuyet,
     co_srt: video && fs.existsSync(absPath.replace(/\.[^.]+$/, ".srt")),
-    de_xuat_loai: video ? (W && H && Math.abs(W / H - 9 / 16) <= 0.02 ? "reel" : "video") : "photos",
+    de_xuat_loai: video ? (dung916 ? "reel" : "video") : "photos",
     caption: cap,
   };
 }
@@ -284,27 +217,26 @@ export function saveCaption(absPath, text) {
   return { da_luu: true, file: sidecarCap(absPath) };
 }
 
+/** Chủ page duyệt: đã xem clip và nguồn, đồng ý đăng. Ghi vào .txt cạnh file kèm giờ. */
 export function confirmOwnership(absPath, ghi_chu) {
   const p = sidecarTxt(absPath);
   const now = new Date().toLocaleString("vi-VN");
   const cu = fs.existsSync(p) ? fs.readFileSync(p, "utf8").trimEnd() + "\n\n" : "";
-  if (laKhongGianReup()) {
-    // Page reup: "duyệt" nghĩa là chủ page đã xem clip và nguồn, không phải nhận là của mình
-    ghiFile(p, cu +
-      `TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  Chủ page duyệt đăng lại ${now}: đã xem clip và nguồn.\n` +
-      (ghi_chu ? `  Ghi chú: ${ghi_chu}\n` : ""));
-    return { da_xac_nhan: true, file: p, kieu: "duyet_reup" };
-  }
   ghiFile(p, cu +
-    `TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  Chủ page xác nhận ${now}: nội dung do chính mình tạo.\n` +
-    (ghi_chu ? `  Ghi chú: ${ghi_chu}\n` : "") +
-    `  -> không vi phạm A2 (nội dung của chủ page) và H50 (trải nghiệm thật).\n`);
+    `TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  Chủ page duyệt đăng lại ${now}: đã xem clip và nguồn.\n` +
+    (ghi_chu ? `  Ghi chú: ${ghi_chu}\n` : ""));
   return { da_xac_nhan: true, file: p };
 }
 
 // Sau khi đăng: chuyển media sang used/ rồi LƯU TRỮ bài (luật D24, B10).
 // Không tự ghi posts/_index.md nữa — file đó do lib/archive.mjs sinh ra.
-export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cach_dang, post_id, video_id, nhan_vat, so_lieu }) {
+/**
+ * Ghi sổ sau khi đăng một nơi. `xong` do giao diện gửi:
+ *   true  = nơi này là nơi cuối người dùng chọn -> chuyển file sang used/ (kể cả khi ClipNest muốn nhiều nơi hơn)
+ *   false = còn nơi khác sắp đăng -> giữ file ở inbox
+ *   bỏ trống = theo `dich` ClipNest đã khai (đăng đủ mới chuyển), không có thì chuyển ngay
+ */
+export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cach_dang, post_id, video_id, nhan_vat, so_lieu, xong }) {
   const ket_qua = { da_chuyen: [] };
   const ten = path.basename(absPath);
   fs.mkdirSync(USED(), { recursive: true });
@@ -319,12 +251,13 @@ export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cac
   // inbox (bảng điều khiển chỉ liệt kê inbox và bank) — chuyển sang used/ khi đăng xong đủ.
   const cn = docKhoiClipNest(txt);
   const nen = loai === "YOUTUBE" ? "youtube" : "facebook";
-  let con_cho = [];
+  let con_cho = xong === false ? ["(còn nơi khác)"] : [];
   if (cn) {
     const so = docSoClipNest();
     const e = so[cn.ma] || (so[cn.ma] = { ma: cn.ma, nguon_url: cn.nguon_url, tieu_de: cn.tieu_de, dich: cn.dich, dang: {} });
     e.dang = { ...(e.dang || {}), [nen]: { link: link || null, post_id: post_id || null, video_id: video_id || null, luc: new Date().toISOString() } };
-    con_cho = (e.dich || []).filter((n) => !e.dang[n]);
+    if (xong === true) e.dich = Object.keys(e.dang);        // người dùng chọn nơi đăng tại chỗ: coi như đủ
+    con_cho = xong === false ? ["(còn nơi khác)"] : (e.dich || []).filter((n) => !e.dang[n]);
     e.trang_thai = con_cho.length ? "dang_do" : "da_dang";
     ghiSoClipNest(so);
   }
@@ -340,7 +273,7 @@ export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cac
     ngay: new Date().toISOString(),
     tieu_de: quan || (caption.split(/\s+/).slice(0, 5).join("-")),
     // Một video đăng hai nền tảng = hai bài: id riêng theo nền tảng để bài sau không ghi đè link bài trước
-    ...(cn ? { id: `${new Date().toISOString().slice(0, 10)}-${khongDauSlug(quan || caption.split(/\s+/).slice(0, 5).join("-") || ten)}-${nen}` } : {}),
+    ...(cn || xong !== undefined ? { id: `${new Date().toISOString().slice(0, 10)}-${khongDauSlug(quan || caption.split(/\s+/).slice(0, 5).join("-") || ten)}-${nen}` } : {}),
     tru, loai, cach_dang: cach_dang || "qua API", link, post_id, video_id,
     media: con_cho.length ? absPath : path.join(USED(), ten),
     quan: quan || null,

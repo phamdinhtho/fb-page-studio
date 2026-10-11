@@ -1,4 +1,10 @@
-# Xưởng nội dung Facebook Page
+# Studio: đăng nội dung lên Facebook / YouTube
+
+> **Định hướng hiện tại:** Studio chỉ làm một bước là đăng nội dung ClipNest gửi sang. Bảng điều khiển còn ba trang
+> (Đăng bài, Đã đăng, Kết nối), xem [core/dashboard/README.md](core/dashboard/README.md). Dây chuyền agent sáng tạo,
+> soạn tay, số liệu, comment, hồ sơ page **không còn trên giao diện**. Code của chúng ở `core/lib/` và MCP server còn
+> nguyên, chờ dọn khi chốt cách lưu dữ liệu `hoat-hinh` và `tracy-nguyen`. Các phần mô tả bên dưới về persona, luật
+> page và dây chuyền agent là bản cũ.
 
 Mỗi page là **một không gian riêng**: bộ luật riêng, persona riêng, kho lưu trữ riêng,
 token riêng. Code thì dùng chung một bộ.
@@ -33,7 +39,7 @@ social-content-studio/
 ## Dây chuyền agent sáng tạo nội dung
 
 Ngoài đường "chủ page tự quay rồi thả file vào", có thêm đường **máy tự làm nội dung**:
-tab **Sáng tạo** trong dashboard giao việc cho một dây chuyền 7 agent.
+dây chuyền 7 agent chạy bằng `node core/bin/sangtao.mjs` (**không còn tab trên giao diện, workflow GitHub đã gỡ**).
 
 ```
 Ý TƯỞNG -> BIÊN KỊCH -> HOẠ SĨ -> DỰNG PHIM -> COPYWRITER -> KIỂM DUYỆT -> BÀN GIAO
@@ -68,7 +74,7 @@ node core/test-lint.mjs               # kiểm bộ luật sau khi sửa 00-RULE
 ```
 
 ## Xoá page
-Trong **tab Trạng thái → Quản lý page**, bấm icon thùng rác. Trước khi xoá, hệ thống hiện
+Giao diện không còn nút xoá; dùng tool MCP `xoa_khong_gian` (gọi không có `confirm` để xem cảnh báo). Trước khi xoá, hệ thống hiện
 đúng những gì sẽ mất: số bài trong kho lưu trữ, số media, số bản nháp, số file luật,
 tổng dung lượng, và có token hay không. Phải **gõ đúng slug** mới xoá.
 
@@ -77,12 +83,11 @@ Ba chốt an toàn:
 - Không xoá được page **cuối cùng còn lại**
 - Xoá là **chuyển vào `khong-gian/_da-xoa/`**, không rm thật
 
-Thùng rác **giữ 30 ngày** rồi tự xoá hẳn. Đếm ngược hiện trong tab Trạng thái, dưới 7 ngày
-thì đổi sang màu đỏ. Trong 30 ngày đó bấm icon hoàn tác là lấy lại nguyên vẹn.
+Thùng rác **giữ 30 ngày** rồi tự xoá hẳn. Trong 30 ngày đó dùng tool MCP `thung_rac` để xem và phục hồi.
 Việc dọn rác quá hạn chạy tự động mỗi lần liệt kê không gian.
 
 ## Đổi / thêm page
-- **Trong giao diện**: dropdown ở góc trên phải, nút **+ page** để tạo mới
+- **Trong giao diện**: ô "Đăng vào" ở thanh trên để đổi nơi đăng; trang **Kết nối** để thêm nơi đăng mới
 - **Từ chat**: `khong_gian` (liệt kê) · `chon_khong_gian` · `tao_khong_gian` ·
   `xoa_khong_gian` (gọi không có `confirm` để xem cảnh báo trước) · `thung_rac` (xem / phục hồi)
 - Tạo mới có thể **sao chép bộ luật + persona** từ page có sẵn làm điểm khởi đầu

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Đăng bài — Studio</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Đăng bài</h1>
+    <p class="lead">Video ClipNest gửi sang nằm ở đây. Xem lại, sửa caption, chọn nơi đăng rồi bấm Đăng.</p>
+    <div class="bar">
+      <span id="count" class="muted"></span>
+      <span class="spacer"></span>
+      <input id="upload" type="file" accept="video/mp4,video/quicktime,image/jpeg,image/png,image/webp" hidden>
+      <button id="btn-upload" class="btn" type="button">Thêm video thủ công</button>
+      <button id="btn-reload" class="btn" type="button">Tải lại</button>
+    </div>
+    <div id="notice"></div>
+    <div id="queue" aria-live="polite"></div>
+  </main>
+  <script src="js/shared/api.js"></script>
+  <script src="js/shared/layout.js"></script>
+  <script src="js/pages/dang.js"></script>
+</body>
+</html>

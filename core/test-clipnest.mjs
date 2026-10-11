@@ -99,12 +99,14 @@ try {
   const file = () => fileCua("kho-0001");
   const phanTich = () => C.chayTrongKhongGian("reup-vn", () => P.analyze(file()));
 
-  await test("phân tích: chờ duyệt, luật 53 không áp dụng, đủ cả hai đích", () => {
+  await test("phân tích: chờ duyệt, không còn bước luật 53, đủ các đích", () => {
     const a = phanTich();
     assert.equal(buoc(a, "nguon_goc").trang_thai, "can_xac_nhan");
-    assert.equal(buoc(a, "nguoi_53").trang_thai, "ok");
+    assert.equal(a.can_duyet, true);
+    assert.equal(buoc(a, "nguoi_53"), undefined);
     assert.equal(a.clipnest.ma, "kho-0001");
     assert.equal(a.dich.facebook_reel.ok, true);
+    assert.equal(a.dich.facebook_video.ok, true);
     assert.equal(a.dich.youtube.ok, true);
   });
 
@@ -197,27 +199,48 @@ try {
 
   await test("sổ tổng hợp trả đủ mục, mã lạ là chua_nhan", () => {
     const ds = C.chayTrongKhongGian("reup-vn", () => P.trangThaiClipNest());
-    assert.deepEqual(ds.muc.map((m) => m.ma).sort(), ["kho-0001", "kho-0002", "kho-0003", "kho-0009"]);
+    assert.deepEqual(ds.muc.map((m) => m.ma).sort(), ["kho-0001", "kho-0002", "kho-0003", "kho-0009"].concat([]).sort());
     assert.equal(C.chayTrongKhongGian("reup-vn", () => P.trangThaiClipNest("khong-co")).trang_thai, "chua_nhan");
   });
 
-  await test("luật caption persona không chặn đăng ở page reup, vẫn chặn ở page tự quay", async () => {
+  await test("luật caption persona không chặn đăng ở bất kỳ nơi đăng nào", async () => {
     const env = "FB_PAGE_ID=1\nFB_PAGE_ACCESS_TOKEN=thu\nFB_DRY_RUN=true\n";
     fs.writeFileSync(path.join(KG, "reup-vn", ".env"), env);
     fs.writeFileSync(path.join(KG, "tu-quay", ".env"), env);
     const cau = "Uống tới bến đi mọi người, không say không về";   // vi phạm H46 của page bar
-    const reup = await C.chayTrongKhongGian("reup-vn", () => A.publishText({ message: cau }));
-    assert.equal(reup.DRY_RUN, true, "page reup phải qua guard: " + JSON.stringify(reup).slice(0, 120));
-    const tuQuay = await C.chayTrongKhongGian("tu-quay", () => A.publishText({ message: cau }));
-    assert.equal(tuQuay.da_dang, false);
+    for (const kg of ["reup-vn", "tu-quay"]) {
+      const r = await C.chayTrongKhongGian(kg, () => A.publishText({ message: cau }));
+      assert.equal(r.DRY_RUN, true, `${kg} phải qua: ` + JSON.stringify(r).slice(0, 120));
+    }
   });
 
-  await test("page tự quay giữ nguyên hành vi: luật 53 vẫn chặn khi chưa khai", () => {
-    const f = path.join(KG, "tu-quay", "assets", "inbox", "2026-10-11_1200_a.mp4");
-    fs.writeFileSync(f, mp4(1080, 1920));
-    const a = C.chayTrongKhongGian("tu-quay", () => P.analyze(f));
-    assert.equal(buoc(a, "nguoi_53").trang_thai, "can_xac_nhan");
+  await test("file tự thêm: không cần duyệt, không có luật 53", () => {
+    const r = C.chayTrongKhongGian("tu-quay", () => P.nhanUpload({ ten_goc: "clip.mp4", bytes: mp4(1080, 1920), boi_canh: "clip của tôi", nguon: "", dich: "inbox" }));
+    const a = C.chayTrongKhongGian("tu-quay", () => P.analyze(r.duong_dan));
     assert.equal(a.clipnest, null);
+    assert.equal(a.can_duyet, false);
+    assert.equal(buoc(a, "nguoi_53"), undefined);
+    assert.equal(buoc(a, "nguon_goc").trang_thai, "ok");
+  });
+
+  await test("xong:false giữ file ở inbox, xong:true chuyển sang used/ dù ClipNest muốn nhiều nơi hơn", () => {
+    gui({ ma: "kho-0010", ten_goc: "hai.mp4", tieu_de: "Hai nơi", nguon_url: "https://v.douyin.com/hai", bytes: mp4(1080, 1920, 13), dich: "facebook,youtube" });
+    const f = fileCua("kho-0010");
+    const r1 = C.chayTrongKhongGian("reup-vn", () => P.afterPublish({ absPath: f, link: "https://fb.com/reel/10", loai: "REEL", video_id: "10", xong: false }));
+    assert.ok(r1.con_cho.length > 0 && fs.existsSync(f), "xong:false phải giữ file");
+    const r2 = C.chayTrongKhongGian("reup-vn", () => P.afterPublish({ absPath: f, link: "https://youtu.be/10", loai: "YOUTUBE", video_id: "10", xong: true }));
+    assert.deepEqual(r2.con_cho, []);
+    assert.ok(!fs.existsSync(f), "xong:true phải chuyển file");
+    assert.equal(C.chayTrongKhongGian("reup-vn", () => P.trangThaiClipNest("kho-0010")).trang_thai, "da_dang");
+  });
+
+  await test("chọn chỉ một nơi đăng tại chỗ (xong:true) thì coi như đã đăng đủ, ClipNest không còn thấy dở dang", () => {
+    gui({ ma: "kho-0011", ten_goc: "mot.mp4", tieu_de: "Một nơi", nguon_url: "https://v.douyin.com/mot", bytes: mp4(1080, 1920, 14), dich: "facebook,youtube" });
+    const f = fileCua("kho-0011");
+    C.chayTrongKhongGian("reup-vn", () => P.afterPublish({ absPath: f, link: "https://fb.com/reel/11", loai: "REEL", video_id: "11", xong: true }));
+    const t = C.chayTrongKhongGian("reup-vn", () => P.trangThaiClipNest("kho-0011"));
+    assert.equal(t.trang_thai, "da_dang");
+    assert.deepEqual(Object.keys(t.dang), ["facebook"]);
   });
 
   console.log(`\n${n} test đạt${process.exitCode ? ", CÓ TEST HỎNG" : ""}`);

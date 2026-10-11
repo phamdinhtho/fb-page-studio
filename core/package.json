@@ -1,12 +1,11 @@
 {
-  "name": "tracy-fb-mcp",
-  "version": "1.0.0",
+  "name": "social-content-studio",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP server nội bộ: đăng bài & quản lý comment cho Facebook Page Tracy Nguyễn",
-  "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.3.238",
-    "@anthropic-ai/sdk": "^0.120.0",
-    "@modelcontextprotocol/sdk": "^1.30.0"
+  "description": "Studio: đăng nội dung ClipNest gửi sang lên Facebook / YouTube và quản lý bài đã đăng. Không có thư viện ngoài, chỉ cần Node 22.",
+  "scripts": {
+    "start": "node dashboard/server.mjs",
+    "test": "node test-clipnest.mjs && node test-youtube.mjs"
   }
 }

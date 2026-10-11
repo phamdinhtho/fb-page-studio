@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Chạy: node core/test-clipnest.mjs
 // Kiểm đường ClipNest -> Studio mà KHÔNG chạm khong-gian thật:
-//   chép core/lib + core/mau sang thư mục tạm, dựng không gian giả bên cạnh.
+//   chép core/lib sang thư mục tạm, dựng không gian giả bên cạnh.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,8 +11,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const CORE = path.dirname(fileURLToPath(import.meta.url));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "clipnest-test-"));
 fs.cpSync(path.join(CORE, "lib"), path.join(TMP, "core", "lib"), { recursive: true });
-fs.cpSync(path.join(CORE, "mau"), path.join(TMP, "core", "mau"), { recursive: true });
-fs.symlinkSync(path.join(CORE, "node_modules"), path.join(TMP, "core", "node_modules"));
 const KG = path.join(TMP, "khong-gian");
 fs.mkdirSync(path.join(KG, "tu-quay", "assets", "inbox"), { recursive: true });
 fs.writeFileSync(path.join(KG, "tu-quay", "page.json"), JSON.stringify({ ten: "Tự quay" }));
@@ -42,10 +40,12 @@ const test = async (ten, fn) => { try { await fn(); n++; console.log("  ✓", te
 try {
   console.log("ClipNest -> Studio");
 
-  await test("tạo không gian reup: page.json có che_do + có 00-RULES.md", () => {
+  await test("tạo nơi đăng nhận ClipNest: page.json có che_do, thư mục và .env riêng quyền 600", () => {
     C.taoKhongGian("reup-vn", { ten: "Reup VN", che_do: "reup" });
     assert.equal(C.docPage("reup-vn").che_do, "reup");
-    assert.ok(fs.existsSync(path.join(KG, "reup-vn", "00-RULES.md")));
+    assert.ok(fs.existsSync(path.join(KG, "reup-vn", "assets", "inbox")));
+    assert.equal(fs.statSync(path.join(KG, "reup-vn", ".env")).mode & 0o777, 0o600);
+    assert.ok(!fs.existsSync(path.join(KG, "reup-vn", "00-RULES.md")), "không còn bộ luật persona");
     assert.equal(C.docPage("tu-quay").che_do, null);
   });
 
@@ -241,6 +241,72 @@ try {
     const t = C.chayTrongKhongGian("reup-vn", () => P.trangThaiClipNest("kho-0011"));
     assert.equal(t.trang_thai, "da_dang");
     assert.deepEqual(Object.keys(t.dang), ["facebook"]);
+  });
+
+  // ---- quản lý bài Facebook đã đăng: Graph API giả ----
+  const goiGraph = [];
+  const thatFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    const u = new URL(typeof input === "string" ? input : input.url ?? String(input));
+    if (u.hostname !== "graph.facebook.com") return thatFetch(input, init);
+    const m = init.method || "GET";
+    goiGraph.push({ m, p: u.pathname.replace(/^\/v[\d.]+/, ""), q: Object.fromEntries(u.searchParams) });
+    const tra = (o, code = 200) => new Response(JSON.stringify(o), { status: code, headers: { "Content-Type": "application/json" } });
+    const p = u.pathname.replace(/^\/v[\d.]+/, "");
+    if (p === "/me/accounts") return tra({ data: [] });
+    if (p.endsWith("/published_posts")) return tra({ data: [
+      { id: "1_10", message: "Bài một", created_time: "2026-10-01T00:00:00+0000", permalink_url: "https://fb.com/1_10", attachments: { data: [{ media_type: "video" }] }, likes: { summary: { total_count: 3 } }, comments: { summary: { total_count: 1 } }, shares: { count: 0 } },
+    ] });
+    if (p.endsWith("/scheduled_posts")) return tra({ data: [{ id: "1_20", message: "Hẹn giờ", scheduled_publish_time: 1790000000, created_time: "2026-10-02T00:00:00+0000" }] });
+    if (m === "POST" && p === "/1_10") return tra({ success: true });
+    if (m === "DELETE" && p === "/1_10") return tra({ success: true });
+    return tra({ error: { message: "giả: không có " + p } }, 404);
+  };
+  try {
+    await test("liệt kê bài đã đăng trên Facebook: caption, loại, link, số tương tác", async () => {
+      const r = await C.chayTrongKhongGian("reup-vn", () => A.listPosts(5));
+      assert.equal(r.bai_viet.length, 1);
+      assert.deepEqual([r.bai_viet[0].id, r.bai_viet[0].caption, r.bai_viet[0].loai, r.bai_viet[0].link, r.bai_viet[0].like], ["1_10", "Bài một", "video", "https://fb.com/1_10", 3]);
+    });
+    await test("liệt kê bài đã hẹn giờ: đổi mốc unix sang ISO", async () => {
+      const r = await C.chayTrongKhongGian("reup-vn", () => A.listScheduled());
+      assert.equal(r.bai_hen_gio[0].id, "1_20");
+      assert.equal(r.bai_hen_gio[0].hen_luc, new Date(1790000000 * 1000).toISOString());
+    });
+    await test("chế độ thử: sửa caption và xoá bài không gọi Facebook", async () => {
+      goiGraph.length = 0;
+      const e = await C.chayTrongKhongGian("reup-vn", () => A.editCaption({ post_id: "1_10", message: "Caption mới" }));
+      const d = await C.chayTrongKhongGian("reup-vn", () => A.deletePost({ post_id: "1_10", confirm: true }));
+      assert.equal(e.DRY_RUN, true);
+      assert.equal(d.DRY_RUN, true);
+      assert.ok(!goiGraph.some((g) => g.m === "POST" || g.m === "DELETE"), JSON.stringify(goiGraph));
+    });
+    fs.writeFileSync(path.join(KG, "reup-vn", ".env"), "FB_PAGE_ID=1\nFB_PAGE_ACCESS_TOKEN=thu\nFB_DRY_RUN=false\n");
+    await test("đăng thật: sửa caption gọi POST đúng bài; xoá cần confirm", async () => {
+      goiGraph.length = 0;
+      const e = await C.chayTrongKhongGian("reup-vn", () => A.editCaption({ post_id: "1_10", message: "Caption mới" }));
+      assert.equal(e.da_sua, true);
+      assert.ok(goiGraph.some((g) => g.m === "POST" && g.p === "/1_10"));
+      const chua = await C.chayTrongKhongGian("reup-vn", () => A.deletePost({ post_id: "1_10" }));
+      assert.equal(chua.da_xoa, false);
+      assert.ok(!goiGraph.some((g) => g.m === "DELETE"));
+      const roi = await C.chayTrongKhongGian("reup-vn", () => A.deletePost({ post_id: "1_10", confirm: true }));
+      assert.equal(roi.da_xoa, true);
+      assert.ok(goiGraph.some((g) => g.m === "DELETE" && g.p === "/1_10"));
+    });
+  } finally { globalThis.fetch = thatFetch; }
+
+  // ---- sổ bài đã đăng đi theo thao tác sửa / xoá ----
+  await test("sổ bài đã đăng: sửa caption và xoá theo id nền tảng", async () => {
+    const AR = await import(pathToFileURL(path.join(TMP, "core", "lib", "archive.mjs")));
+    C.chayTrongKhongGian("reup-vn", () => AR.luuBai({ ngay: "2026-10-05T00:00:00.000Z", id: "2026-10-05-thu-facebook", loai: "REELS", post_id: "9_99", video_id: "99", link: "https://fb.com/reel/99", caption: "Caption cũ" }));
+    const doc = () => C.chayTrongKhongGian("reup-vn", () => AR.docTatCa().find((b) => b.id === "2026-10-05-thu-facebook"));
+    assert.equal(doc().caption, "Caption cũ");
+    assert.equal(doc().post_id, "9_99", "ID phải giữ dạng chuỗi");
+    C.chayTrongKhongGian("reup-vn", () => AR.capNhatTheoId("99", { caption: "Caption mới" }));
+    assert.equal(doc().caption, "Caption mới");
+    assert.equal(C.chayTrongKhongGian("reup-vn", () => AR.xoaTheoId("9_99")), 1);
+    assert.equal(doc(), undefined);
   });
 
   console.log(`\n${n} test đạt${process.exitCode ? ", CÓ TEST HỎNG" : ""}`);

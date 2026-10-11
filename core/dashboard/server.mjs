@@ -76,8 +76,30 @@ const ROUTES = {
     return r;
   },
 
-  // ---- Bài đã đăng ----
-  "GET /api/luu_tru": async () => ({ bai: AR.docTatCa() }),
+  // ---- Quản lý bài đã đăng: xem, sửa, xoá (Facebook và YouTube) ----
+  "GET /api/fb_bai": async (_b, q) => A.listPosts(Math.min(Number(q.get("limit") || 20), 50)),
+  "GET /api/fb_hen_gio": async (_b, q) => A.listScheduled(Math.min(Number(q.get("limit") || 25), 50)),
+  "POST /api/fb_sua": async (b) => {
+    const r = await A.editCaption({ post_id: b.post_id, video_id: b.video_id, message: b.message });
+    if (r.da_sua) AR.capNhatTheoId(b.post_id || b.video_id, { caption: b.message });
+    return r;
+  },
+  "POST /api/fb_xoa": async (b) => {
+    const r = await A.deletePost({ post_id: b.post_id, confirm: b.confirm === true });
+    if (r.da_xoa) AR.xoaTheoId(b.post_id);
+    return r;
+  },
+  "GET /api/yt_video": async (_b, q) => YT.listVideos({ limit: Number(q.get("limit") || 25) }),
+  "POST /api/yt_sua": async (b) => {
+    const r = await YT.capNhatVideo({ video_id: b.video_id, tieu_de: b.tieu_de, mo_ta: b.mo_ta, che_do: b.che_do, publish_at: b.publish_at });
+    if (r.da_sua && b.tieu_de !== undefined) AR.capNhatTheoId(b.video_id, { caption: `${b.tieu_de}${b.mo_ta ? "\n\n" + b.mo_ta : ""}` });
+    return r;
+  },
+  "POST /api/yt_xoa": async (b) => {
+    const r = await YT.xoaVideo({ video_id: b.video_id, confirm: b.confirm === true });
+    if (r.da_xoa) AR.xoaTheoId(b.video_id);
+    return r;
+  },
 
   // ---- ClipNest hỏi video đã nhận tới đâu. khong_gian chọn page mà không đổi con trỏ của bảng điều khiển ----
   "POST /api/clipnest/caption": async (b, q) => {

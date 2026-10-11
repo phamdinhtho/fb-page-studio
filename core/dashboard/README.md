@@ -19,13 +19,13 @@ core/dashboard/
 ├── server.mjs                  route JSON /api/*, phục vụ public/, nhận file từ ClipNest
 └── public/
     ├── index.html              Đăng bài: hàng chờ video, mỗi nền tảng một khối riêng
-    ├── da-dang.html            Đã đăng: sổ bài đã đăng và link
+    ├── quan-ly.html            Quản lý: bài đã đăng trên Facebook / YouTube, sửa và xoá
     ├── ket-noi.html            Kết nối: token Facebook, kênh YouTube, thêm nơi đăng
     ├── css/styles.css
     └── js/
         ├── shared/api.js       api(), h() dựng DOM, toast(), safeHref()
         ├── shared/layout.js    thanh trên: điều hướng, chọn nơi đăng, công tắc chế độ thử / đăng thật
-        └── pages/              dang.js · da-dang.js · ket-noi.js
+        └── pages/              dang.js · quan-ly.js · ket-noi.js
 ```
 
 Quy ước: dữ liệu từ server luôn gán bằng `textContent` (hàm `h()`), link ngoài qua `safeHref()` (chỉ http/https). Sửa file trong `public/` không cần khởi động lại server.
@@ -40,6 +40,12 @@ Mỗi video trong `assets/inbox/` của nơi đăng đang chọn là một thẻ
 | Loại / quyền xem | Reels, video thường, ảnh | riêng tư, không công khai, công khai |
 | Thời điểm | ngay, hẹn giờ (Reels, ảnh), lưu nháp (Reels) | ngay, hẹn giờ (ép riêng tư tới giờ đó) |
 
+## Quản lý
+
+Ba tab: Facebook (bài đã đăng), Facebook hẹn giờ, YouTube. Danh sách đọc từ nền tảng nên cả bài không do Studio đăng cũng quản lý được. Sửa Facebook = caption; sửa YouTube = tiêu đề, mô tả, quyền xem, giờ hẹn (có giờ hẹn thì video để riêng tư tới giờ đó). Xoá hỏi xác nhận và bắt buộc `confirm: true` ở API. Ở chế độ thử, sửa và xoá không gọi nền tảng.
+
+## Duyệt
+
 Video từ ClipNest cần tích ô **duyệt** trước khi đăng. Caption do ClipNest gửi sẵn (tiêu đề + mô tả đã dịch), sửa được. Đăng nhiều nơi thì file ở lại hàng chờ tới nơi cuối cùng rồi mới chuyển sang `used/`.
 
 ## API
@@ -50,5 +56,5 @@ Video từ ClipNest cần tích ô **duyệt** trước khi đăng. Caption do C
 | Facebook | `GET/POST /api/cau_hinh` · `GET /api/token_trangthai` · `POST /api/doi_token` · `POST /api/dryrun` |
 | YouTube | `GET /api/youtube` · `POST /api/youtube_cau_hinh` · `GET /api/youtube_auth_url` · `POST /api/youtube_check` · `POST /api/youtube_ngat` |
 | Hàng chờ và đăng | `GET /api/pipeline` · `POST /api/caption` · `POST /api/ownership` · `POST /api/publish` · `POST /api/youtube_publish` · `POST /api/upload` · `GET /media` |
-| Đã đăng | `GET /api/luu_tru` |
+| Quản lý bài đã đăng | `GET /api/fb_bai` · `GET /api/fb_hen_gio` · `POST /api/fb_sua` · `POST /api/fb_xoa` · `GET /api/yt_video` · `POST /api/yt_sua` · `POST /api/yt_xoa` |
 | ClipNest | `POST /api/clipnest/nhan` · `POST /api/clipnest/caption` · `POST /api/clipnest/phu_de` · `GET /api/clipnest/trang_thai` |

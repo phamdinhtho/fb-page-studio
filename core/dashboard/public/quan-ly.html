@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quản lý bài đã đăng — Studio</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Quản lý bài đã đăng</h1>
+    <p class="lead">Xem, sửa và xoá nội dung đã đăng của nơi đăng đang chọn. Danh sách đọc trực tiếp từ Facebook và YouTube.</p>
+    <div class="tabs" role="tablist" aria-label="Nền tảng">
+      <button class="tab" role="tab" data-tab="facebook" aria-selected="true" type="button">Facebook</button>
+      <button class="tab" role="tab" data-tab="hen-gio" aria-selected="false" type="button">Facebook hẹn giờ</button>
+      <button class="tab" role="tab" data-tab="youtube" aria-selected="false" type="button">YouTube</button>
+      <span class="spacer"></span>
+      <button id="btn-reload" class="btn" type="button">Tải lại</button>
+    </div>
+    <div id="notice"></div>
+    <div id="list" aria-live="polite"></div>
+  </main>
+  <script src="js/shared/api.js"></script>
+  <script src="js/shared/layout.js"></script>
+  <script src="js/pages/quan-ly.js"></script>
+</body>
+</html>

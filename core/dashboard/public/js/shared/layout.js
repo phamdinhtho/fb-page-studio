@@ -2,7 +2,7 @@
 
 const PAGES = [
   { href: "index.html", ten: "Đăng bài", ma: "dang" },
-  { href: "da-dang.html", ten: "Đã đăng", ma: "da-dang" },
+  { href: "quan-ly.html", ten: "Quản lý", ma: "quan-ly" },
   { href: "ket-noi.html", ten: "Kết nối", ma: "ket-noi" },
 ];
 

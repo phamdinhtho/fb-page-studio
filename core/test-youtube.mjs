@@ -14,7 +14,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const CORE = path.dirname(fileURLToPath(import.meta.url));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "yt-test-"));
 fs.cpSync(path.join(CORE, "lib"), path.join(TMP, "core", "lib"), { recursive: true });
-fs.symlinkSync(path.join(CORE, "node_modules"), path.join(TMP, "core", "node_modules"));
 const KG = path.join(TMP, "khong-gian", "kg-thu");
 fs.mkdirSync(path.join(KG, "assets", "inbox"), { recursive: true });
 fs.writeFileSync(path.join(TMP, "khong-gian", "_current.json"), JSON.stringify({ current: "kg-thu" }));
@@ -55,7 +54,22 @@ const may = http.createServer(async (req, res) => {
   if (!bearer && !u.pathname.startsWith("/upload/session")) return tra(res, 401, { error: { message: "no token" } });
 
   if (u.pathname === "/youtube/v3/channels")
-    return tra(res, 200, { items: [{ id: "UC1", snippet: { title: "Kênh Thử", customUrl: "@kenhthu" } }] });
+    return tra(res, 200, { items: [{ id: "UC1", snippet: { title: "Kênh Thử", customUrl: "@kenhthu" }, contentDetails: { relatedPlaylists: { uploads: "UU1" } } }] });
+  if (u.pathname === "/youtube/v3/playlistItems")
+    return tra(res, 200, { items: [{ contentDetails: { videoId: "V1" } }, { contentDetails: { videoId: "V2" } }] });
+  if (u.pathname === "/youtube/v3/videos" && req.method === "GET") {
+    const ids = (u.searchParams.get("id") || "").split(",");
+    const co = { V1: { id: "V1", snippet: { title: "Video một", description: "mô tả một", publishedAt: "2026-10-01T00:00:00Z", categoryId: "22", tags: ["a"], thumbnails: { medium: { url: "https://i.ytimg.com/1.jpg" } } },
+                       status: { privacyStatus: "public", selfDeclaredMadeForKids: false }, statistics: { viewCount: "42" } },
+                 V2: { id: "V2", snippet: { title: "Video hai", description: "", publishedAt: "2026-10-02T00:00:00Z", categoryId: "24" },
+                       status: { privacyStatus: "private", publishAt: "2026-12-01T10:00:00Z", selfDeclaredMadeForKids: false } } };
+    return tra(res, 200, { items: ids.map((i) => co[i]).filter(Boolean) });
+  }
+  if (u.pathname === "/youtube/v3/videos" && req.method === "PUT") {
+    kichban.cap_nhat = JSON.parse(body.toString());
+    return tra(res, 200, { id: kichban.cap_nhat.id, snippet: kichban.cap_nhat.snippet, status: kichban.cap_nhat.status });
+  }
+  if (u.pathname === "/youtube/v3/videos" && req.method === "DELETE") { kichban.da_xoa = u.searchParams.get("id"); return tra(res, 204, null); }
 
   if (u.pathname === "/upload/youtube/v3/videos" && req.method === "POST") {
     if (kichban.quota) return tra(res, 403, { error: { message: "quota", errors: [{ reason: "quotaExceeded" }] } });
@@ -167,7 +181,7 @@ fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.c
 {
   reset();
   const r = await YT.publish({ video_path: mp4, caption: "Ai cần tài liệu thì inbox mình nha\n\nmô tả" });
-  ok("vi phạm CỨNG bị chặn, không gọi upload", r.da_dang === false && /CỨNG/.test(r.ly_do) && !log.some((l) => l.p.startsWith("/upload")), JSON.stringify(r));
+  ok("không áp luật caption persona: vẫn đăng, chỉ giới hạn của YouTube", r.da_dang === true, JSON.stringify(r));
 }
 {
   reset();
@@ -214,6 +228,62 @@ fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.c
   const e = await nem(() => YT.publish({ video_path: path.join(KG, "x.avi"), caption: CAP }));
   ok("video không tồn tại bị báo", /Không thấy video/.test(e || ""));
 }
+
+console.log("\nQUẢN LÝ VIDEO ĐÃ ĐĂNG");
+{
+  reset();
+  const r = await YT.listVideos({ limit: 10 });
+  ok("liệt kê: đúng 2 video, đủ trường", r.video.length === 2 && r.video[0].id === "V1" && r.video[0].luot_xem === 42
+    && r.video[0].che_do === "public" && r.video[1].hen_gio === "2026-12-01T10:00:00Z" && r.video[0].link === "https://youtu.be/V1", JSON.stringify(r).slice(0, 200));
+  ok("liệt kê: dùng playlist uploads của kênh", log.some((l) => l.p === "/youtube/v3/playlistItems" && l.q.playlistId === "UU1"));
+}
+{
+  reset();
+  const r = await YT.capNhatVideo({ video_id: "V1", tieu_de: "Tiêu đề mới" });
+  const b = kichban.cap_nhat;
+  ok("sửa tiêu đề: giữ nguyên mô tả, categoryId, tags, quyền xem", r.da_sua === true && b.snippet.title === "Tiêu đề mới"
+    && b.snippet.description === "mô tả một" && b.snippet.categoryId === "22" && b.snippet.tags[0] === "a" && b.status.privacyStatus === "public" && !b.status.publishAt, JSON.stringify(b));
+}
+{
+  reset();
+  await YT.capNhatVideo({ video_id: "V2", mo_ta: "mô tả mới" });
+  ok("video đang hẹn giờ: sửa mô tả vẫn giữ private + giờ hẹn", kichban.cap_nhat.status.privacyStatus === "private"
+    && kichban.cap_nhat.status.publishAt === "2026-12-01T10:00:00.000Z" && kichban.cap_nhat.snippet.title === "Video hai");
+}
+{
+  reset();
+  await YT.capNhatVideo({ video_id: "V1", che_do: "public", publish_at: tuongLai });
+  ok("đặt giờ hẹn: ép private + gửi publishAt", kichban.cap_nhat.status.privacyStatus === "private" && kichban.cap_nhat.status.publishAt === new Date(tuongLai).toISOString());
+}
+{
+  reset();
+  await YT.capNhatVideo({ video_id: "V2", publish_at: "", che_do: "unlisted" });
+  ok("gỡ giờ hẹn: không còn publishAt, đổi được quyền xem", kichban.cap_nhat.status.privacyStatus === "unlisted" && !kichban.cap_nhat.status.publishAt);
+}
+{
+  reset();
+  const r = await YT.capNhatVideo({ video_id: "V1", tieu_de: "a".repeat(101) });
+  ok("tiêu đề >100 ký tự bị chặn TRƯỚC khi gọi update", r.da_sua === false && !kichban.cap_nhat);
+}
+{
+  reset();
+  const r = await YT.xoaVideo({ video_id: "V1" });
+  ok("xoá không có confirm thì không xoá", r.da_xoa === false && !kichban.da_xoa);
+  const r2 = await YT.xoaVideo({ video_id: "V1", confirm: true });
+  ok("xoá có confirm: gọi DELETE đúng id", r2.da_xoa === true && kichban.da_xoa === "V1");
+}
+datEnv("true");
+fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.com\nYT_CLIENT_SECRET=GOCSPX-secret-secret\nYT_REFRESH_TOKEN=RT-1\n");
+{
+  reset();
+  const l = await YT.listVideos();
+  const u = await YT.capNhatVideo({ video_id: "V1", tieu_de: "Thử" });
+  const x = await YT.xoaVideo({ video_id: "V1", confirm: true });
+  ok("chế độ thử: vẫn đọc danh sách, nhưng sửa và xoá không gọi nền tảng",
+    l.video.length === 2 && u.DRY_RUN === true && x.DRY_RUN === true && !kichban.cap_nhat && !kichban.da_xoa, JSON.stringify({ u, x }).slice(0, 160));
+}
+datEnv("false");
+fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.com\nYT_CLIENT_SECRET=GOCSPX-secret-secret\nYT_REFRESH_TOKEN=RT-1\n");
 
 console.log("\nNGẮT KẾT NỐI");
 await YT.ngatKetNoi();

@@ -1,17 +1,14 @@
-// Đăng video lên YouTube — Data API v3, OAuth 2.0 (loopback + PKCE).
-// MCP server và dashboard đều gọi ở đây -> cùng một chốt an toàn, như actions.mjs.
+// YouTube — Data API v3, OAuth 2.0 (loopback + PKCE): đăng video và quản lý video đã đăng (xem, sửa, xoá).
 //
 //   cấu hình    YT_CLIENT_ID / YT_CLIENT_SECRET (một dự án Google Cloud, loại "Desktop app")
 //               YT_REFRESH_TOKEN  — riêng từng không gian = riêng từng kênh
-//   chốt an toàn  dùng CHUNG công tắc thử với Facebook (FB_DRY_RUN): một công tắc, không lệch
-//   luật caption  chỉ chặn vi phạm CỨNG (A9/A4/H-cứng). Giới hạn độ dài/emoji/hashtag của
-//                 Facebook không áp cho YouTube — mô tả có mốc chương vốn dài hơn 300 từ.
+//   chốt an toàn  dùng CHUNG công tắc thử với Facebook (FB_DRY_RUN): một công tắc, không lệch.
+//                 Chế độ thử chặn cả đăng, sửa lẫn xoá; chỉ đọc danh sách là chạy thật.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { Readable } from "node:stream";
-import { rootDir, ghiEnv, lintCaption, isHardViolation } from "./core.mjs";
-import { env } from "./sangtao.mjs";
+import { rootDir, ghiEnv, env } from "./core.mjs";
 import { isDryRun } from "./actions.mjs";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -20,7 +17,7 @@ const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const API = "https://www.googleapis.com/youtube/v3";
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3";
 
-// upload: đăng video. force-ssl: bắt buộc cho captions.insert và channels.list(mine).
+// upload: đăng video. force-ssl: bắt buộc cho captions.insert, channels.list(mine), videos.update và videos.delete.
 const SCOPES = [
   "https://www.googleapis.com/auth/youtube.upload",
   "https://www.googleapis.com/auth/youtube.force-ssl",
@@ -352,8 +349,6 @@ export async function publish({
   const kt = kiemTra({ tieu_de, mo_ta, che_do, publish_at });
   if (hen_gio_ep) kt.canh_bao.push("Hẹn giờ thì video phải để private trước giờ đó — đã tự đặt private.");
   if (kt.loi.length) return { da_dang: false, ly_do: "Nội dung chưa hợp lệ với YouTube", loi: kt.loi };
-  const w = lintCaption(`${tieu_de}\n${mo_ta}`);
-  if (isHardViolation(w)) return { da_dang: false, ly_do: "Vi phạm LUẬT CỨNG (A9/A4/H-cứng) — không bỏ qua được", vi_pham: w };
 
   const srt = srt_path ? path.resolve(srt_path) : abs.replace(/\.[^.]+$/, ".srt");
   const co_srt = fs.existsSync(srt);
@@ -384,7 +379,7 @@ export async function publish({
     return dry(`YouTube: tải ${path.basename(abs)} lên kênh của không gian "${kgTen()}"`, {
       tieu_de, mo_ta_ky_tu: mo_ta.length, che_do, publish_at: publish_at || null, nhan_ai: !!nhan_ai,
       phu_de: co_srt ? path.basename(srt) : null, anh_bia: thumbnail_path ? path.basename(thumbnail_path) : null,
-      dung_luong_MB: MB, canh_bao: kt.canh_bao, canh_bao_lint: w,
+      dung_luong_MB: MB, canh_bao: kt.canh_bao,
     });
   }
 
@@ -399,7 +394,7 @@ export async function publish({
     link: `https://youtu.be/${v.id}`, studio: `https://studio.youtube.com/video/${v.id}/edit`,
     che_do_yeu_cau: che_do, che_do_that: that || null,
     hen_gio: publish_at ? new Date(publish_at).toISOString() : null,
-    dung_luong_MB: MB, canh_bao, canh_bao_lint: w,
+    dung_luong_MB: MB, canh_bao,
   };
   // Video đã lên rồi: phụ đề và ảnh bìa lỗi chỉ báo lại, KHÔNG làm hỏng cả lần đăng.
   if (co_srt) {
@@ -411,4 +406,84 @@ export async function publish({
     catch (e) { ra.anh_bia = { ok: false, loi: e.message }; ra.canh_bao.push(`Ảnh bìa chưa đặt được: ${e.message}`); }
   }
   return ra;
+}
+
+// ---- quản lý video đã đăng --------------------------------------------------------
+
+/** Video của kênh, mới nhất trước: playlist "uploads" rồi videos.list để có quyền xem và giờ hẹn. */
+export async function listVideos({ limit = 25 } = {}) {
+  can();
+  const n = Math.min(Math.max(Number(limit) || 25, 1), 50);
+  const ch = await yt(`${API}/channels?part=contentDetails&mine=true`);
+  const uploads = ch.json?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploads) throw new Error("Tài khoản Google này chưa có kênh YouTube (hoặc là tài khoản thương hiệu chưa chọn kênh khi cấp quyền).");
+  const pl = await yt(`${API}/playlistItems?part=contentDetails&maxResults=${n}&playlistId=${encodeURIComponent(uploads)}`);
+  const ids = (pl.json?.items || []).map((i) => i.contentDetails?.videoId).filter(Boolean);
+  if (!ids.length) return { video: [] };
+  const vs = await yt(`${API}/videos?part=snippet,status,statistics&id=${ids.map(encodeURIComponent).join(",")}`);
+  const byId = new Map((vs.json?.items || []).map((v) => [v.id, v]));
+  return {
+    video: ids.map((id) => byId.get(id)).filter(Boolean).map((v) => ({
+      id: v.id, tieu_de: v.snippet?.title || "", mo_ta: v.snippet?.description || "",
+      dang_luc: v.snippet?.publishedAt || null, che_do: v.status?.privacyStatus || null, hen_gio: v.status?.publishAt || null,
+      link: `https://youtu.be/${v.id}`, studio: `https://studio.youtube.com/video/${v.id}/edit`,
+      anh: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || null,
+      luot_xem: v.statistics?.viewCount != null ? Number(v.statistics.viewCount) : null,
+    })),
+  };
+}
+
+/**
+ * Sửa tiêu đề, mô tả, quyền xem hoặc giờ hẹn của một video đã đăng.
+ * videos.update ghi đè cả snippet nên đọc bản hiện tại rồi chỉ đổi phần được yêu cầu (categoryId là bắt buộc).
+ * publish_at = "" gỡ giờ hẹn; có giờ hẹn thì video phải để private tới giờ đó.
+ */
+export async function capNhatVideo({ video_id, tieu_de, mo_ta, che_do, publish_at } = {}) {
+  can();
+  if (!video_id) throw new Error("Thiếu video_id.");
+  const cur = await yt(`${API}/videos?part=snippet,status&id=${encodeURIComponent(video_id)}`);
+  const v = cur.json?.items?.[0];
+  if (!v) throw new Error("Không thấy video này trên kênh (có thể đã bị xoá).");
+
+  const tieuMoi = tieu_de !== undefined ? String(tieu_de).trim() : v.snippet.title;
+  const moTaMoi = mo_ta !== undefined ? String(mo_ta).trim() : v.snippet.description;
+  let cheDoMoi = che_do || v.status.privacyStatus;
+  let hen = publish_at === undefined ? (v.status.publishAt || null) : (publish_at || null);
+  if (hen) cheDoMoi = "private";
+
+  const kt = kiemTra({ tieu_de: tieuMoi, mo_ta: moTaMoi, che_do: cheDoMoi, publish_at: publish_at ? publish_at : undefined });
+  if (kt.loi.length) return { da_sua: false, ly_do: "Nội dung chưa hợp lệ với YouTube", loi: kt.loi };
+  if (isDryRun()) {
+    return dry(`YouTube: sửa video ${video_id}`, { tieu_de: tieuMoi, mo_ta_ky_tu: moTaMoi.length, che_do: cheDoMoi, publish_at: hen });
+  }
+  const body = {
+    id: video_id,
+    snippet: {
+      title: tieuMoi, description: moTaMoi, categoryId: v.snippet.categoryId,
+      ...(v.snippet.tags ? { tags: v.snippet.tags } : {}),
+      ...(v.snippet.defaultLanguage ? { defaultLanguage: v.snippet.defaultLanguage } : {}),
+    },
+    status: {
+      privacyStatus: cheDoMoi,
+      selfDeclaredMadeForKids: v.status.selfDeclaredMadeForKids ?? false,
+      ...(hen ? { publishAt: new Date(hen).toISOString() } : {}),
+    },
+  };
+  const r = await yt(`${API}/videos?part=snippet,status`, {
+    method: "PUT", headers: { "Content-Type": "application/json; charset=UTF-8" }, body: JSON.stringify(body),
+  });
+  return {
+    da_sua: true, video_id, tieu_de: r.json?.snippet?.title ?? tieuMoi, che_do: r.json?.status?.privacyStatus ?? cheDoMoi,
+    hen_gio: r.json?.status?.publishAt || null, canh_bao: kt.canh_bao,
+  };
+}
+
+/** Xoá hẳn một video khỏi kênh. Không hoàn tác được nên bắt buộc confirm === true. */
+export async function xoaVideo({ video_id, confirm } = {}) {
+  can();
+  if (!video_id) throw new Error("Thiếu video_id.");
+  if (confirm !== true) return { da_xoa: false, ly_do: "Cần confirm — xoá video không hoàn tác được" };
+  if (isDryRun()) return dry(`YouTube: xoá video ${video_id}`, {});
+  await yt(`${API}/videos?id=${encodeURIComponent(video_id)}`, { method: "DELETE" });
+  return { da_xoa: true, video_id };
 }

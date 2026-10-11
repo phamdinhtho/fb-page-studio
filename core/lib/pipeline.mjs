@@ -1,17 +1,16 @@
-// Quy trình xử lý 1 file media: nhận file -> kiểm kỹ thuật -> kiểm nguồn gốc
-// -> kiểm trùng lặp -> caption -> lint -> xem trước -> xác nhận đăng -> ghi sổ.
+// Hàng chờ đăng của một nơi đăng: nhận file (từ ClipNest hoặc thêm tay) -> kiểm kỹ thuật -> kiểm nguồn
+// -> kiểm trùng lặp -> caption -> duyệt -> đăng -> ghi sổ.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { lintCaption, isHardViolation, rootDir, ghiFile, laKhongGianReup } from "./core.mjs";
-import { luuBai } from "./archive.mjs";
+import { rootDir, ghiFile, laKhongGianReup } from "./core.mjs";
+import { luuBai, tenMediaDaDang } from "./archive.mjs";
 
 // Đường dẫn tính theo KHÔNG GIAN đang chọn -> phải là hàm, không phải hằng
 const INBOX = () => path.join(rootDir(), "assets/inbox");
 const BANK = () => path.join(rootDir(), "assets/bank");
 const USED = () => path.join(rootDir(), "assets/used");
-const INDEX = () => path.join(rootDir(), "posts/_index.md");
 const SO_CLIPNEST = () => path.join(rootDir(), "posts/clipnest.json");
 
 const isVideo = (f) => /\.(mp4|mov|m4v)$/i.test(f);
@@ -156,10 +155,10 @@ export function analyze(absPath) {
       if (sha(path.join(USED(), f)) === hash) { trung = f; break; }
     }
   } catch { /* chưa có used */ }
-  const idx = fs.existsSync(INDEX()) ? fs.readFileSync(INDEX(), "utf8") : "";
+  const daDangTen = tenMediaDaDang();
   const so = cn ? docSoClipNest() : {};
   const dangDo = !!(cn && so[cn.ma] && Object.keys(so[cn.ma].dang || {}).length);   // đã đăng một nơi, còn nơi kia: không tính là trùng
-  const tenTrongSo = !dangDo && idx.includes(ten);
+  const tenTrongSo = !dangDo && daDangTen.has(ten);
   const trungNguon = cn?.nguon_url
     ? Object.values(so).find((e) => e.ma !== cn.ma && e.nguon_url === cn.nguon_url && Object.keys(e.dang || {}).length)
     : null;
@@ -228,27 +227,23 @@ export function confirmOwnership(absPath, ghi_chu) {
   return { da_xac_nhan: true, file: p };
 }
 
-// Sau khi đăng: chuyển media sang used/ rồi LƯU TRỮ bài (luật D24, B10).
-// Không tự ghi posts/_index.md nữa — file đó do lib/archive.mjs sinh ra.
 /**
- * Ghi sổ sau khi đăng một nơi. `xong` do giao diện gửi:
- *   true  = nơi này là nơi cuối người dùng chọn -> chuyển file sang used/ (kể cả khi ClipNest muốn nhiều nơi hơn)
+ * Sau khi đăng một nơi: ghi sổ bài đã đăng, và chuyển file sang used/ khi không còn nơi nào sắp đăng.
+ * `xong` do giao diện gửi:
+ *   true  = nơi này là nơi cuối người dùng chọn -> chuyển file (kể cả khi ClipNest muốn nhiều nơi hơn)
  *   false = còn nơi khác sắp đăng -> giữ file ở inbox
  *   bỏ trống = theo `dich` ClipNest đã khai (đăng đủ mới chuyển), không có thì chuyển ngay
  */
-export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cach_dang, post_id, video_id, nhan_vat, so_lieu, xong }) {
+export function afterPublish({ absPath, link, loai, cach_dang, post_id, video_id, xong }) {
   const ket_qua = { da_chuyen: [] };
   const ten = path.basename(absPath);
   fs.mkdirSync(USED(), { recursive: true });
 
   const capFile = sidecarCap(absPath);
   const caption = fs.existsSync(capFile) ? fs.readFileSync(capFile, "utf8").trim() : "";
-  const notesFile = absPath.replace(/\.[^.]+$/, ".notes.md");
-  const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, "utf8").trim() : "";
   const txt = fs.existsSync(sidecarTxt(absPath)) ? fs.readFileSync(sidecarTxt(absPath), "utf8").trim() : "";
 
-  // File từ ClipNest: ghi nơi đã đăng vào sổ. Còn nền tảng đích chưa đăng thì GIỮ file ở
-  // inbox (bảng điều khiển chỉ liệt kê inbox và bank) — chuyển sang used/ khi đăng xong đủ.
+  // File từ ClipNest: ghi nơi đã đăng vào sổ để ClipNest hỏi lại được.
   const cn = docKhoiClipNest(txt);
   const nen = loai === "YOUTUBE" ? "youtube" : "facebook";
   let con_cho = xong === false ? ["(còn nơi khác)"] : [];
@@ -262,56 +257,39 @@ export function afterPublish({ absPath, tru, link, loai, chi_tiet_moi, quan, cac
     ghiSoClipNest(so);
   }
 
-  // .srt: phụ đề podcast nằm cạnh mp4 — đi theo file khi đăng (YouTube đã nhận hoặc khách đã tải tay)
+  // .srt đi theo file khi chuyển
   const srtFile = absPath.replace(/\.[^.]+$/, ".srt");
-  if (!con_cho.length) for (const p of [absPath, sidecarTxt(absPath), capFile, notesFile, srtFile]) {
+  if (!con_cho.length) for (const p of [absPath, sidecarTxt(absPath), capFile, srtFile]) {
     if (fs.existsSync(p)) { const d = path.join(USED(), path.basename(p)); if (d !== p) fs.renameSync(p, d); ket_qua.da_chuyen.push(path.basename(p)); }
   }
   ket_qua.con_cho = con_cho;
 
   const luu = luuBai({
     ngay: new Date().toISOString(),
-    tieu_de: quan || (caption.split(/\s+/).slice(0, 5).join("-")),
-    // Một video đăng hai nền tảng = hai bài: id riêng theo nền tảng để bài sau không ghi đè link bài trước
-    ...(cn || xong !== undefined ? { id: `${new Date().toISOString().slice(0, 10)}-${khongDauSlug(quan || caption.split(/\s+/).slice(0, 5).join("-") || ten)}-${nen}` } : {}),
-    tru, loai, cach_dang: cach_dang || "qua API", link, post_id, video_id,
+    // Một video đăng hai nơi = hai bài: id riêng theo nền tảng để bài sau không ghi đè link bài trước
+    id: `${new Date().toISOString().slice(0, 10)}-${khongDauSlug(caption.split(/\s+/).slice(0, 5).join("-") || ten)}-${nen}`,
+    loai, cach_dang: cach_dang || "qua API", link, post_id, video_id,
     media: con_cho.length ? absPath : path.join(USED(), ten),
-    quan: quan || null,
-    nhan_vat: nhan_vat || [],
-    canon: chi_tiet_moi ? [chi_tiet_moi] : [],
-    so_lieu: so_lieu || null,
     caption,
-    boi_canh: (notes.match(/## Nội dung thật\n([\s\S]*?)(?=\n## |$)/)?.[1] || "").trim() || txt.split("\n").slice(0, 3).join(" "),
-    ghi_chu_luat: (notes.match(/⚠[\s\S]*/)?.[0] || "").trim(),
   });
   return { ...ket_qua, luu_tru: luu };
 }
 
-// ---- Upload qua bảng điều khiển ----
+// ---- Thêm file vào hàng chờ ----
 const DUOI_CHO_PHEP = /\.(mp4|mov|m4v|jpe?g|png|webp|gif|heic)$/i;
 const TOI_DA_MB = 300;
-// Tên file cho thấy có thể là nội dung tải từ nơi khác
-const TEN_DANG_NGO = /ytsave|youtube|yt[-_]?dlp|shorts?[-_]|tiktok|snaptik|ssstik|douyin|kuaishou|fbdown|savefrom|getvideo|download|instagram|reels?[-_]?download|capcut[-_]?export/i;
-
-// Ba tầng của luật 53 — ghi vào file .txt để bước kiểm đọc lại được
-const TANG = {
-  khong_mat: ["  ✅ 53a — KHÔNG có mặt người trong khung.", "     Luôn được đăng, không cần xin phép ai."],
-  tracy: ["  ✅ 53b — Mặt của người đóng Tracy (đã đồng ý làm hiện thân công khai).",
-          "     Nhắc: không đổi người; ngoại hình trong 01-identity.md phải khớp người này."],
-  ban_be: ["  ✅ 53c — Bạn bè / người đi cùng, ĐÃ đồng ý cho clip lên page.",
-           "     Điều kiện: không cận mặt một mình, caption làm rõ đó là người đi cùng,",
-           "     không đăng lại người đó thường xuyên tới mức bị tưởng là Tracy."],
-  khach_la: ["  ⛔ Có khách lạ / nhân viên quán trong khung — luật 53 CẤM, không ngoại lệ."],
-};
 
 const khongDauSlug = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
-export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, trong_khung, ai_model }) {
+/**
+ * Nhận byte của một file vào inbox (hoặc bank) kèm file .txt ghi nguồn.
+ * nguon === "noi_khac" (ClipNest gửi sang): chưa được đăng cho tới khi chủ page duyệt. Còn lại là file tự thêm.
+ */
+export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich }) {
   if (!DUOI_CHO_PHEP.test(ten_goc)) throw new Error(`Đuôi file không cho phép: ${path.extname(ten_goc)}`);
   const MB = +(bytes.length / 1048576).toFixed(2);
   if (MB > TOI_DA_MB) throw new Error(`File ${MB}MB, vượt giới hạn ${TOI_DA_MB}MB`);
-
 
   const d = thoi_diem ? new Date(Number(thoi_diem)) : new Date();
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` +
@@ -325,41 +303,21 @@ export function nhanUpload({ ten_goc, bytes, boi_canh, nguon, thoi_diem, dich, t
   while (fs.existsSync(path.join(thuMuc, ten))) ten = `${stamp}_${slug}-${i++}${ext}`;
   const dest = path.join(thuMuc, ten);
   ghiFile(dest, bytes);
-  try { fs.utimesSync(dest, d, d); } catch {}
+  try { fs.utimesSync(dest, d, d); } catch { /* không đặt được giờ thì thôi */ }
 
-  const dangNgo = TEN_DANG_NGO.test(ten_goc);
-  const laAI = nguon === "ai";   // video do chính chủ page sinh bằng AI (luật A1 page hoạt hình)
-  const dong = [
+  const choDuyet = nguon === "noi_khac";
+  ghiFile(sidecarTxt(dest), [
     "--- GHI CHÚ FILE ---",
     `Tên gốc      : ${ten_goc}`,
-    `Upload lúc   : ${new Date().toLocaleString("vi-VN")} (qua bảng điều khiển)`,
-    `Thời điểm file: ${d.toLocaleString("vi-VN")}`,
+    `Nhận lúc     : ${new Date().toLocaleString("vi-VN")}`,
     `Dung lượng   : ${MB} MB`,
     "",
-    "NGUỒN GỐC",
-    laAI ? `  🤖 SINH BẰNG AI — model: ${ai_model || "(chưa ghi)"}` : null,
-    laAI ? "  Do chính chủ page sinh, không lấy của ai. Nhưng luật A1 buộc gắn nhãn:" : null,
-    laAI ? "  bật nhãn AI của Facebook + caption phải có dấu hiệu AI người đọc thấy được." : null,
-    laAI ? null : "  Theo khai báo thường trực của chủ page (19/08/2026): mọi file upload lên đây",
-    laAI ? null : "  đều là nội dung do chính chủ page tạo. Xem ghi chú A2 trong 00-RULES.md.",
-    dangNgo && !laAI ? `  (ghi nhận) Tên file gốc có dấu hiệu đi qua công cụ tải web: "${ten_goc}"` : null,
-    nguon === "noi_khac" ? "  (ghi nhận) Chủ page đánh dấu file này là lấy từ nơi khác." : null,
+    choDuyet ? "TRẠNG THÁI: ⛔ CHỜ DUYỆT\n  Video của người khác, chủ page duyệt trước khi đăng."
+             : "TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  File do chủ page tự thêm.",
     "",
-    nguon === "noi_khac"
-      ? "TRẠNG THÁI: ⛔ CHƯA ĐƯỢC ĐĂNG\n  Chủ page đã đánh dấu là lấy từ nơi khác -> bấm xác nhận trong tab Quy trình nếu vẫn muốn đăng."
-      : laAI
-      ? "TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG (kèm nhãn AI)\n  Nội dung chủ page tự sinh. Không vi phạm A2, H50. Nhớ luật A1."
-      : "TRẠNG THÁI: ✅ ĐƯỢC ĐĂNG\n  Nội dung của chủ page (khai báo thường trực). Không vi phạm A2, H50.",
-    "",
-    "NGƯỜI TRONG KHUNG (luật 53)",
-    ...(TANG[trong_khung] || ["  ⬜ CHƯA KHAI — luật 53 coi như khách lạ, chưa đăng được.",
-                             "     Khai lại trong tab Quy trình hoặc sửa dòng này thành một trong 3 tầng."]),
-    "",
-  ].filter((x) => x !== null).join("\n");
-  ghiFile(sidecarTxt(dest), dong);
+  ].join("\n"));
 
-  return { da_luu: true, ten, duong_dan: dest, MB, thu_muc: dich === "bank" ? "bank" : "inbox",
-    can_xac_nhan: nguon === "noi_khac", tang_53: trong_khung || null, sinh_bang_ai: laAI ? (ai_model || true) : false };
+  return { da_luu: true, ten, duong_dan: dest, MB, thu_muc: dich === "bank" ? "bank" : "inbox", can_xac_nhan: choDuyet };
 }
 
 // ---- Nhận video từ ClipNest ---------------------------------------------------
@@ -387,9 +345,7 @@ export function nhanTuClipNest({ ten_goc, bytes, ma, nguon_url, nguon_nen_tang, 
   }
 
   const kq = nhanUpload({ ten_goc, bytes, boi_canh: tieu_de || ma, nguon: "noi_khac", dich: "inbox" });
-  const duoi = fs.readFileSync(sidecarTxt(kq.duong_dan), "utf8");
-  // Khối của page tự quay (luật 53) không có nghĩa với page reup -> thay bằng khối nguồn
-  const goc = duoi.replace(/\n*NGƯỜI TRONG KHUNG \(luật 53\)\n[\s\S]*$/, "\n");
+  const goc = fs.readFileSync(sidecarTxt(kq.duong_dan), "utf8");
   ghiFile(sidecarTxt(kq.duong_dan), goc.trimEnd() + "\n\n" + [
     "NGUỒN CLIPNEST",
     `  Mã Kho       : ${ma}`,
@@ -411,7 +367,6 @@ export function nhanTuClipNest({ ten_goc, bytes, ma, nguon_url, nguon_nen_tang, 
   return { da_nhan_truoc: false, ...trangThaiClipNest(ma) };
 }
 
-/** Phụ đề .srt đi cạnh video (YouTube tự gắn khi đăng). Chỉ nhận cho mã đã gửi và còn ở inbox. */
 /**
  * Caption do ClipNest dịch sẵn: dòng đầu là tiêu đề (YouTube dùng làm tiêu đề, Facebook đọc cả khối), phần sau là mô tả.
  * Chỉ ghi khi chưa có .caption.md: chủ page đã sửa tay thì gửi lại không được ghi đè.
@@ -432,6 +387,7 @@ export function nhanCaptionClipNest({ ma, tieu_de, mo_ta }) {
   return { da_luu: true, file: path.basename(dich), tu_ky_tu: mt.length };
 }
 
+/** Phụ đề .srt đi cạnh video (YouTube tự gắn khi đăng). Chỉ nhận cho mã đã gửi và còn ở inbox. */
 export function nhanPhuDeClipNest({ ma, srt }) {
   const e = docSoClipNest()[ma];
   if (!e?.ten_file) throw new Error(`Chưa nhận video nào có mã Kho ${ma}`);
@@ -468,78 +424,4 @@ export function trangThaiClipNest(ma) {
     dich_dang_duoc: a.dich,
     chua_qua: a.buoc.filter((b) => b.trang_thai !== "ok" && b.trang_thai !== "canh_bao").map((b) => ({ ma: b.ma, ten: b.ten, trang_thai: b.trang_thai })),
   };
-}
-
-// ---- Cắt frame để Claude xem được nội dung video ----
-const FRAMES = () => path.join(rootDir(), "assets/frames");
-
-export function catFrame(absPath, { moi_giay = 2 } = {}) {
-  if (!fs.existsSync(absPath)) throw new Error("không thấy file");
-  const ten = path.basename(absPath, path.extname(absPath));
-  const dir = path.join(FRAMES(), ten);
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-
-  let cach = null, so = 0;
-  // Cách 1: ffmpeg -> nhiều frame, tốt nhất
-  try {
-    execFileSync("ffmpeg", ["-loglevel", "error", "-i", absPath,
-      "-vf", `fps=1/${moi_giay},scale=720:-2`, path.join(dir, "f_%03d.jpg")], { stdio: "pipe" });
-    cach = `ffmpeg — 1 frame mỗi ${moi_giay}s`;
-  } catch {
-    // Cách 2: qlmanage (có sẵn trên macOS) -> chỉ 1 frame đại diện
-    try {
-      execFileSync("qlmanage", ["-t", "-s", "900", "-o", dir, absPath], { stdio: "pipe" });
-      cach = "qlmanage — chỉ 1 frame đại diện (cài ffmpeg để có nhiều frame)";
-    } catch (e) { throw new Error(`không cắt được frame: ${e.message}`) }
-  }
-  const files = fs.readdirSync(dir).filter((f) => /\.(jpg|png)$/i.test(f)).sort();
-  so = files.length;
-  return {
-    cach, so_frame: so, thu_muc: dir,
-    frames: files.map((f) => path.join(dir, f)),
-    ghi_chu: so <= 1
-      ? "Chỉ có 1 frame — Claude sẽ chỉ thấy được cảnh đầu. Cài ffmpeg (brew install ffmpeg) để cắt cả clip."
-      : `Claude đọc được ${so} frame, đủ để nắm diễn biến clip.`,
-  };
-}
-
-// Ghi chú của Claude sau khi xem frame — file <tên>.notes.md
-const sidecarNotes = (p) => p.replace(/\.[^.]+$/, ".notes.md");
-export function luuGhiChu(absPath, text) {
-  ghiFile(sidecarNotes(absPath), String(text ?? "").trim() + "\n");
-  return { da_luu: true, file: sidecarNotes(absPath) };
-}
-
-// Chủ page tự đăng trên app -> ghi lại y như đăng qua phần mềm
-export function ghiDaTuDang({ absPath, caption, tru, quan, chi_tiet_moi, link, loai }) {
-  if (!fs.existsSync(absPath)) throw new Error("không thấy file media");
-  if (caption?.trim()) ghiFile(sidecarCap(absPath), caption.trim() + "\n");
-  const cap = fs.existsSync(sidecarCap(absPath)) ? fs.readFileSync(sidecarCap(absPath), "utf8").trim() : "";
-  if (!cap) throw new Error("chưa có caption — không ghi lại được");
-  const vp = lintCaption(cap);
-  return {
-    da_ghi: true,
-    canh_bao_lint: vp,
-    ...afterPublish({
-      absPath, tru, link: link || null, loai: loai || (/\.(mp4|mov|m4v)$/i.test(absPath) ? "reel" : "ảnh"),
-      cach_dang: "tự đăng trên app", chi_tiet_moi, quan,
-    }),
-  };
-}
-
-// Khai (hoặc khai lại) tầng 53 cho một file đã có
-export function khai53(duong_dan, tang) {
-  if (!TANG[tang]) throw new Error(`tầng không hợp lệ: ${tang}`);
-  const absPath = path.isAbsolute(duong_dan) ? duong_dan : path.resolve(rootDir(), duong_dan);
-  if (!absPath.startsWith(path.join(rootDir(), "assets"))) throw new Error("chỉ khai được cho file trong assets/");
-  if (!fs.existsSync(absPath)) throw new Error(`không thấy file: ${absPath}`);
-  const p = sidecarTxt(absPath);
-  let s = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "--- GHI CHÚ FILE ---\n";
-  const khoi = `NGƯỜI TRONG KHUNG (luật 53)\n${TANG[tang].join("\n")}\n  (khai lúc ${new Date().toLocaleString("vi-VN")})\n`;
-  s = /NGƯỜI TRONG KHUNG \(luật 53\)\n[\s\S]*?(?=\n\n|$)/.test(s)
-    ? s.replace(/NGƯỜI TRONG KHUNG \(luật 53\)\n[\s\S]*?(?=\n\n|$)/, khoi.trimEnd())
-    : s.trimEnd() + "\n\n" + khoi;
-  ghiFile(p, s);
-  return { da_khai: tang, file: p };
 }

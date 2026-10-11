@@ -1164,9 +1164,10 @@ function renderFile(f, i) {
           "<option value='khach_la'>Có khách lạ / nhân viên quán (cấm)</option></select>" +
           "<div class='spread'><button class='act' onclick='khai53(" + i + ")'>Ghi khai báo</button></div></div>"
         : "") +
-      (canXacNhan ? "<div class='violation' style='margin-top:12px'><b>Cần bạn xác nhận sở hữu</b><br>" +
+      (canXacNhan ? "<div class='violation' style='margin-top:12px'><b>" + (canXacNhan.ten.includes("reup") ? "Cần bạn duyệt đăng lại" : "Cần bạn xác nhận sở hữu") + "</b><br>" +
         esc(canXacNhan.chi_tiet || "") +
-        "<div class='spread'><button class='act' onclick=\"xacNhan(" + i + ")\">Tôi xác nhận nội dung này do tôi tạo</button></div></div>" : "") +
+        "<div class='spread'><button class='act' onclick=\"xacNhan(" + i + ")\">" +
+          (canXacNhan.ten.includes("reup") ? "Tôi đã xem clip và nguồn, duyệt đăng" : "Tôi xác nhận nội dung này do tôi tạo") + "</button></div></div>" : "") +
 
       (f.la_video ? "<div class='spread'><button class='ghost' onclick='catFrame(" + i + ")'>Cắt frame cho Claude xem</button>" +
         "<span class='muted' id='fr-" + i + "'></span></div>" : "") +
@@ -1295,7 +1296,9 @@ async function catFrame(i) {
 }
 
 async function xacNhan(i) {
-  if (!confirm("Xác nhận nội dung này do bạn tạo?\n\nLời xác nhận sẽ được ghi vào file .txt kèm ngày giờ.")) return;
+  const reup = FLOW[i].buoc.some((b) => b.ten.includes("reup"));
+  if (!confirm(reup ? "Duyệt đăng lại video này?\n\nViệc duyệt được ghi vào file .txt kèm ngày giờ."
+                    : "Xác nhận nội dung này do bạn tạo?\n\nLời xác nhận sẽ được ghi vào file .txt kèm ngày giờ.")) return;
   await api("/api/ownership", { path: FLOW[i].duong_dan, note: "xác nhận từ bảng điều khiển" });
   toast("Đã ghi xác nhận."); loadFlow();
 }

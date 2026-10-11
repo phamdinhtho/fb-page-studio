@@ -7,7 +7,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { rootDir, lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
+import { rootDir, chayTrongKhongGian, lintCaption, dsKhongGian, chonKhongGian, taoKhongGian, thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, luuCauHinh, doiTokenVinhVien, thungRac, donThungRac, phucHoiKhongGian } from "../lib/core.mjs";
 import * as A from "../lib/actions.mjs";
 import * as P from "../lib/pipeline.mjs";
 import * as ST from "../lib/sangtao.mjs";
@@ -49,6 +49,9 @@ const ROUTES = {
   "POST /api/don_rac": async () => donThungRac(),
   "POST /api/xoa_khong_gian": async (b) => xoaKhongGian(b.slug, b),
   "POST /api/tao_khong_gian": async (b) => taoKhongGian(b.slug, b),
+  // ClipNest hỏi video đã nhận tới đâu. khong_gian chọn page mà không đổi con trỏ của bảng điều khiển.
+  "GET /api/clipnest/trang_thai": async (_b, q) =>
+    chayTrongKhongGian(q.get("khong_gian"), () => P.trangThaiClipNest(q.get("ma") || undefined)),
   "GET /api/state": async () => ({ fb: await A.check().catch((e) => ({ loi: e.message })), local: A.localState(), checklist: A.checklist() }),
   "GET /api/posts": async (_b, q) => A.listPosts(Number(q.get("limit") || 10)),
   "GET /api/comments": async (_b, q) => A.listComments({ post_id: q.get("post_id") || undefined }),
@@ -233,6 +236,32 @@ const server = http.createServer(async (req, res) => {
         dich: q.get("dich") || "inbox",
         trong_khung: q.get("trong_khung") || "",
       }));
+    } catch (e) { return send(400, { loi: e.message }); }
+  }
+
+  // ClipNest gửi thành phẩm sang. Thân là byte thô như /api/upload; mọi lời khai nằm ở query.
+  // khong_gian bắt buộc: gửi nhầm page còn tệ hơn là báo lỗi.
+  if (req.method === "POST" && (url.pathname === "/api/clipnest/nhan" || url.pathname === "/api/clipnest/phu_de")) {
+    try {
+      const gioi_han = (url.pathname.endsWith("phu_de") ? 2 : 300) * 1048576;
+      const chunks = []; let n = 0;
+      for await (const c of req) {
+        n += c.length;
+        if (n > gioi_han) { req.destroy(); return send(413, { loi: `Thân yêu cầu vượt ${gioi_han / 1048576}MB` }); }
+        chunks.push(c);
+      }
+      const q = url.searchParams;
+      const kg = q.get("khong_gian");
+      if (!kg) return send(400, { loi: "Thiếu khong_gian (slug của page nhận video)" });
+      const body = Buffer.concat(chunks);
+      const r = chayTrongKhongGian(kg, () => url.pathname.endsWith("phu_de")
+        ? P.nhanPhuDeClipNest({ ma: q.get("ma"), srt: body.toString("utf8") })
+        : P.nhanTuClipNest({
+            ten_goc: q.get("name") || "khong-ten", bytes: body, ma: q.get("ma"),
+            nguon_url: q.get("nguon_url"), nguon_nen_tang: q.get("nguon_nen_tang"), nguon_kenh: q.get("nguon_kenh"),
+            tieu_de: q.get("tieu_de"), mo_ta: q.get("mo_ta"), quy_trinh: q.get("quy_trinh"), dich: q.get("dich"),
+          }));
+      return send(200, r);
     } catch (e) { return send(400, { loi: e.message }); }
   }
 

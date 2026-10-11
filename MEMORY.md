@@ -38,3 +38,10 @@ Folder `Tracy Nguyen` chính là hoá thân (persona/đại diện) của Facebo
 **Lưu trữ câu chuyện (dựng 20/08/2026):** nguồn sự thật là **mỗi bài một file** `posts/luu/<năm>/<ngày>-<slug>.md` (frontmatter + Caption + Bối cảnh thật + Ghi chú luật; trường `canon` giữ chi tiết đời sống bài đó tạo ra). Năm file **TỰ SINH, không sửa tay**: `NHAT-KY.md`, `HO-SO-NHAN-VAT.md`, `HO-SO-QUAN.md`, `posts/_index.md`, `posts/archive.jsonl` — sinh bởi `mcp/lib/archive.mjs`, gọi tự động sau mỗi lần đăng (cả API và đăng tay). **Mốc 19/08/2026:** user chốt không lưu trữ bài trước ngày đó; `luuBai()` tự chặn. **Trước khi viết bài mới phải đọc `NHAT-KY.md`** để không nói ngược chuyện đã kể.
 
 Bài học: bảng Markdown làm sổ thì **mất dòng im lặng** khi đổi số cột hoặc sửa bằng regex — đã mất dòng bài 19/08 đúng kiểu đó. Và ID Facebook phải giữ dạng **chuỗi** (dài hơn MAX_SAFE_INTEGER), `archive.mjs` không parse số cho khoá kết thúc bằng `_id`.
+
+## Nhận video reup từ ClipNest (10/2026)
+
+Studio có chế độ page `"che_do": "reup"` trong `khong-gian/<page>/page.json` để làm đích đăng cho thành phẩm của ClipNest (Facebook Reels và YouTube). Page này **không dùng luật 53 và A2/H50** của page tự quay; nguồn là của người khác nên cần chủ page duyệt từng video. Page tự quay (`tracy-nguyen`, `hoat-hinh`) giữ nguyên hành vi.
+
+- **Why:** luật 53 chặn gần như mọi clip reup (có khách lạ), còn A2/H50 coi file là của chủ page. Sửa chung hai luật đó sẽ làm yếu page Tracy, nên tách theo chế độ của page.
+- **How to apply:** ClipNest gọi `POST /api/clipnest/nhan` (byte thô + query `khong_gian`, `ma`, `nguon_url`, `dich=facebook,youtube`...), hỏi tiến độ bằng `GET /api/clipnest/trang_thai`. Sổ ở `posts/clipnest.json`. File chờ đủ các nền tảng trong `dich` mới chuyển sang `used/`. Một video đăng hai nền tảng lưu thành hai bài (id có hậu tố nền tảng). Kiểm bằng `node core/test-clipnest.mjs`. Chưa làm: caption tự động không cần người (bước "Claude xem frame" vẫn tay), khung giờ đăng, phía ClipNest gọi sang.

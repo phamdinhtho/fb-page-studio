@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AsyncLocalStorage } from "node:async_hooks";
 // Vòng tròn import có chủ ý: luatcaption.mjs cũng import rootDir/ghiFile/boDau từ đây.
 // An toàn vì KHÔNG bên nào đụng bên kia ở CẤP MODULE — cả hai chỉ gọi nhau trong thân
 // hàm, lúc đó cả hai đã nạp xong. Đổi thành gọi ở cấp module là vỡ ngay.
@@ -60,14 +61,15 @@ function quetThuMuc() {
 function docPage(slug) {
   try {
     const d = JSON.parse(fs.readFileSync(path.join(KG_DIR, slug, "page.json"), "utf8"));
-    return { ten: d.ten || slug, mo_ta: d.mo_ta || null };
-  } catch { return { ten: slug, mo_ta: null }; }
+    return { ten: d.ten || slug, mo_ta: d.mo_ta || null, che_do: d.che_do || null };
+  } catch { return { ten: slug, mo_ta: null, che_do: null }; }
 }
-function ghiPage(slug, { ten, mo_ta } = {}) {
+function ghiPage(slug, { ten, mo_ta, che_do } = {}) {
   const f = path.join(KG_DIR, slug, "page.json");
   const cu = docPage(slug);
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, JSON.stringify({ ten: ten ?? cu.ten, mo_ta: mo_ta ?? cu.mo_ta }, null, 2) + "\n");
+  const che = che_do === undefined ? cu.che_do : che_do;   // không truyền thì giữ nguyên, không làm rơi cờ
+  fs.writeFileSync(f, JSON.stringify({ ten: ten ?? cu.ten, mo_ta: mo_ta ?? cu.mo_ta, ...(che ? { che_do: che } : {}) }, null, 2) + "\n");
   return { da_ghi: f };
 }
 
@@ -87,14 +89,32 @@ function ghiDangKy(d) {
   fs.writeFileSync(REG, JSON.stringify({ current: d.current }, null, 2) + "\n");
 }
 
+// Một yêu cầu từ bên ngoài (ClipNest gửi file) phải vào ĐÚNG page mà không đổi con trỏ
+// _current.json — con trỏ là chuyện của người đang mở bảng điều khiển. AsyncLocalStorage
+// giữ slug trong suốt chuỗi await của yêu cầu đó, nên hai yêu cầu song song không đạp nhau.
+const _theoYeuCau = new AsyncLocalStorage();
+const SLUG_OK = /^[a-z0-9-]{2,40}$/;
+
+/** Chạy fn với rootDir() trỏ vào không gian `slug`. Không truyền slug thì chạy như thường. */
+function chayTrongKhongGian(slug, fn) {
+  if (!slug) return fn();
+  if (!SLUG_OK.test(slug) || !fs.existsSync(path.join(KG_DIR, slug))) throw new Error(`Không có không gian: ${slug}`);
+  return _theoYeuCau.run(slug, fn);
+}
+
 /** Thư mục của không gian đang chọn — MỌI đường dẫn dữ liệu đều tính từ đây. */
 function rootDir() {
+  const rieng = _theoYeuCau.getStore();
+  if (rieng) return path.join(KG_DIR, rieng);
   const d = docDangKy();
   if (!d.current) throw new Error(`Chưa chọn không gian nào. Sửa ${REG} hoặc gọi chonKhongGian().`);
   const p = path.join(KG_DIR, d.current);
   if (!fs.existsSync(p)) throw new Error(`Không gian "${d.current}" không tồn tại: ${p}`);
   return p;
 }
+
+/** Không gian đang dùng có bật chế độ reup (nhận video từ ClipNest, nguồn là của người khác) không. */
+const laKhongGianReup = (slug) => docPage(slug || path.basename(rootDir())).che_do === "reup";
 
 function dsKhongGian() {
   let don = null;
@@ -115,7 +135,7 @@ function dsKhongGian() {
         }
       } catch {}
       return {
-        slug, ten: m.ten || slug, mo_ta: m.mo_ta || null,
+        slug, ten: m.ten || slug, mo_ta: m.mo_ta || null, che_do: m.che_do || null,
         page_id: env.FB_PAGE_ID || null,   // chỉ một nguồn: .env
         co_token: !!env.FB_PAGE_ACCESS_TOKEN,
         dry_run: String(env.FB_DRY_RUN ?? "true").toLowerCase() !== "false",
@@ -268,8 +288,9 @@ function xoaKhongGian(slug, { confirm, xoa_han } = {}) {
   };
 }
 
-function taoKhongGian(slug, { ten, page_id, mo_ta, sao_chep_luat_tu } = {}) {
+function taoKhongGian(slug, { ten, page_id, mo_ta, sao_chep_luat_tu, che_do } = {}) {
   if (!/^[a-z0-9-]{2,40}$/.test(slug)) throw new Error("slug chỉ gồm chữ thường, số và dấu gạch ngang");
+  if (che_do && che_do !== "reup") throw new Error(`che_do không hợp lệ: ${che_do} (chỉ có "reup")`);
   const dich = path.join(KG_DIR, slug);
   if (fs.existsSync(dich)) throw new Error(`Không gian "${slug}" đã có`);
   fs.mkdirSync(path.join(dich, "assets/inbox"), { recursive: true });
@@ -282,7 +303,10 @@ function taoKhongGian(slug, { ten, page_id, mo_ta, sao_chep_luat_tu } = {}) {
   if (nguon) for (const f of fs.readdirSync(nguon).filter((f) => /^(\d\d-|QUY-TRINH|README)/.test(f))) {
     fs.copyFileSync(path.join(nguon, f), path.join(dich, f)); da_chep.push(f);
   }
-  ghiPage(slug, { ten: ten || slug, mo_ta: mo_ta || null });
+  // Page reup chưa chép luật từ đâu thì cần ít nhất một 00-RULES.md để agent đọc trước khi viết
+  const mau = path.join(CORE_DIR, "mau", "reup", "00-RULES.md");
+  if (che_do === "reup" && !nguon && fs.existsSync(mau)) { fs.copyFileSync(mau, path.join(dich, "00-RULES.md")); da_chep.push("00-RULES.md"); }
+  ghiPage(slug, { ten: ten || slug, mo_ta: mo_ta || null, che_do: che_do || null });
   return { da_tao: slug, thu_muc: dich, da_chep_tu: sao_chep_luat_tu || null, file_da_chep: da_chep };
 }
 
@@ -452,7 +476,7 @@ function uploadForm(filePath, extra = {}) {
 
 export {
   API, DRY_RUN, layToken, layPageId,
-  rootDir, dsKhongGian, chonKhongGian, taoKhongGian, docDangKy,
+  rootDir, chayTrongKhongGian, laKhongGianReup, dsKhongGian, chonKhongGian, taoKhongGian, docDangKy,
   thongKeKhongGian, xoaKhongGian, ghiEnv, trangThaiToken, docPage, ghiPage, thungRac, donThungRac, phucHoiKhongGian, GIU_NGAY,
   CORE_DIR, PROJECT_DIR, KG_DIR,
   need, pageToken, graph,

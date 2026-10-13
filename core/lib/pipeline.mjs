@@ -74,6 +74,7 @@ function mdls(file, keys) {
 const sha = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex").slice(0, 16);
 const sidecarTxt = (p) => p.replace(/\.[^.]+$/, ".txt");
 const sidecarCap = (p) => p.replace(/\.[^.]+$/, ".caption.md");
+const sidecarBia = (p) => p.replace(/\.[^.]+$/, ".bia");   // ảnh bìa ClipNest gửi sang (xem nhanAnhBiaClipNest)
 
 function step(ma, ten, trang_thai, thong_diep, chi_tiet) {
   return { ma, ten, trang_thai, thong_diep, chi_tiet: chi_tiet ?? null };
@@ -196,6 +197,7 @@ export function analyze(absPath) {
     san_sang: !chan,
     can_duyet: choDuyet,
     co_srt: video && fs.existsSync(absPath.replace(/\.[^.]+$/, ".srt")),
+    co_anh_bia: video && fs.existsSync(sidecarBia(absPath)),
     de_xuat_loai: video ? (dung916 ? "reel" : "video") : "photos",
     caption: cap,
   };
@@ -257,9 +259,9 @@ export function afterPublish({ absPath, link, loai, cach_dang, post_id, video_id
     ghiSoClipNest(so);
   }
 
-  // .srt đi theo file khi chuyển
+  // .srt và ảnh bìa (.bia) đi theo file khi chuyển
   const srtFile = absPath.replace(/\.[^.]+$/, ".srt");
-  if (!con_cho.length) for (const p of [absPath, sidecarTxt(absPath), capFile, srtFile]) {
+  if (!con_cho.length) for (const p of [absPath, sidecarTxt(absPath), capFile, srtFile, sidecarBia(absPath)]) {
     if (fs.existsSync(p)) { const d = path.join(USED(), path.basename(p)); if (d !== p) fs.renameSync(p, d); ket_qua.da_chuyen.push(path.basename(p)); }
   }
   ket_qua.con_cho = con_cho;
@@ -399,6 +401,27 @@ export function nhanPhuDeClipNest({ ma, srt }) {
   const dich = video.replace(/\.[^.]+$/, ".srt");
   ghiFile(dich, text);
   return { da_luu: true, file: path.basename(dich) };
+}
+
+/**
+ * Ảnh bìa tiếng Việt do ClipNest dựng sẵn (thay chữ Trung trên ảnh bìa gốc). Đi cạnh video với đuôi `.bia`
+ * (không phải .jpg: inbox coi mọi ảnh là một bài ảnh riêng). YouTube tự đặt làm ảnh bìa khi đăng.
+ * Chỉ nhận JPEG/PNG, tối đa 2MB (giới hạn của YouTube).
+ */
+export function nhanAnhBiaClipNest({ ma, bytes }) {
+  const e = docSoClipNest()[ma];
+  if (!e?.ten_file) throw new Error(`Chưa nhận video nào có mã Kho ${ma}`);
+  const video = path.join(INBOX(), e.ten_file);
+  if (!fs.existsSync(video)) throw new Error("Video đã rời inbox, không gắn ảnh bìa được nữa");
+  const b = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes || "");
+  if (b.length === 0) throw new Error("Ảnh bìa rỗng");
+  if (b.length > 2 * 1048576) throw new Error("Ảnh bìa vượt 2MB");
+  const jpeg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  const png = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (!jpeg && !png) throw new Error("Ảnh bìa chỉ nhận JPEG hoặc PNG");
+  const dich = sidecarBia(video);
+  fs.writeFileSync(dich, b);
+  return { da_luu: true, file: path.basename(dich), dinh_dang: jpeg ? "jpeg" : "png" };
 }
 
 /**

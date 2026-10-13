@@ -27,4 +27,4 @@ Studio chỉ nhận nội dung từ ClipNest để đăng lên Facebook / YouTub
 
 ## Nhận video từ ClipNest
 
-`POST /api/clipnest/nhan` (byte thô + query `khong_gian`, `ma`, `nguon_url`, `dich`...), `/api/clipnest/caption` (JSON), `/api/clipnest/phu_de`, `GET /api/clipnest/trang_thai`. Sổ `posts/clipnest.json` theo mã Kho. Chống đăng trùng theo nội dung (SHA-256), tên file và link gốc. Chọn nơi đăng bằng AsyncLocalStorage (`chayTrongKhongGian`), không đổi `_current.json`.
+`POST /api/clipnest/nhan` (byte thô + query `khong_gian`, `ma`, `nguon_url`, `dich`...), `/api/clipnest/caption` (JSON), `/api/clipnest/phu_de`, `/api/clipnest/anh_bia` (13/10/2026: ảnh bìa tiếng Việt lưu cạnh video với đuôi `.bia`, cố ý không dùng .jpg vì inbox coi mọi ảnh là một bài ảnh; YouTube tự đặt khi đăng, Facebook Reels chưa dùng), `GET /api/clipnest/trang_thai`. Sổ `posts/clipnest.json` theo mã Kho. Chống đăng trùng theo nội dung (SHA-256), tên file và link gốc. Chọn nơi đăng bằng AsyncLocalStorage (`chayTrongKhongGian`), không đổi `_current.json`.

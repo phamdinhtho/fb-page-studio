@@ -155,6 +155,19 @@ try {
     assert.ok(fs.existsSync(file().replace(/\.mp4$/, ".srt")));
   });
 
+  await test("ảnh bìa tiếng Việt nằm cạnh video (.bia), chỉ nhận JPEG/PNG tối đa 2MB, không thành bài ảnh riêng", () => {
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
+    const r = C.chayTrongKhongGian("reup-vn", () => P.nhanAnhBiaClipNest({ ma: "kho-0001", bytes: jpg }));
+    assert.equal(r.dinh_dang, "jpeg");
+    assert.ok(fs.existsSync(file().replace(/\.mp4$/, ".bia")));
+    const loi = (bytes, ma = "kho-0001") => () => C.chayTrongKhongGian("reup-vn", () => P.nhanAnhBiaClipNest({ ma, bytes }));
+    assert.throws(loi(Buffer.from("khong phai anh")), /JPEG hoặc PNG/);
+    assert.throws(loi(Buffer.alloc(2 * 1048576 + 1, 0xff)), /vượt 2MB/);
+    assert.throws(loi(jpg, "khong-co-ma"), /Chưa nhận video/);
+    const ds = C.chayTrongKhongGian("reup-vn", () => P.listPipeline());
+    assert.ok(!JSON.stringify(ds).includes('.bia"'), "ảnh bìa không được hiện như một mục trong hàng chờ");
+  });
+
   await test("video ngang: Reels bị loại nhưng YouTube vẫn đăng được, không chặn cả file", () => {
     gui({ ma: "kho-0002", nguon_url: "https://v.douyin.com/ngang", bytes: mp4(1920, 1080), ten_goc: "ngang.mp4", dich: "youtube" });
     const f = fileCua("kho-0002");

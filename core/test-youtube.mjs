@@ -210,6 +210,18 @@ fs.writeFileSync(ENVF, docEnv() + "YT_CLIENT_ID=123-abc.apps.googleusercontent.c
   ok("link youtu.be + studio", r.link === "https://youtu.be/VID123" && /studio\.youtube\.com\/video\/VID123/.test(r.studio));
 }
 {
+  // Ảnh bìa ClipNest gửi sang nằm cạnh video với đuôi .bia (không phải .jpg để inbox không coi là bài ảnh)
+  reset();
+  const bia = mp4.replace(/\.[^.]+$/, ".bia");
+  fs.writeFileSync(bia, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]));
+  const r = await YT.publish({ video_path: mp4, caption: CAP });
+  ok("ảnh bìa .bia cạnh video tự đặt khi đăng (nhận diện JPEG bằng byte đầu)", r.anh_bia?.ok === true && kichban.bia > 0, JSON.stringify(r.anh_bia));
+  fs.writeFileSync(bia, Buffer.from("khong phai anh"));
+  const e = await nem(() => YT.publish({ video_path: mp4, caption: CAP }));
+  ok("file .bia không phải JPEG/PNG bị từ chối trước khi tốn quota", /jpg hoặc png/.test(String(e?.message || e)), String(e?.message || e));
+  fs.rmSync(bia, { force: true });
+}
+{
   reset({ phu_de_loi: true });
   const r = await YT.publish({ video_path: mp4, caption: CAP, che_do: "unlisted" });
   ok("phụ đề lỗi KHÔNG làm hỏng lần đăng", r.da_dang === true && r.phu_de.ok === false && r.canh_bao.some((c) => /Phụ đề/.test(c)), JSON.stringify(r));

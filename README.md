@@ -53,7 +53,7 @@ khong-gian/<slug>/
 
 ## Với ClipNest
 
-ClipNest gọi `POST /api/clipnest/nhan` (video), `/api/clipnest/caption`, `/api/clipnest/phu_de`, và hỏi `GET /api/clipnest/trang_thai`. Chỉ nơi đăng có `"che_do": "reup"` mới nhận. Gửi lại cùng mã Kho không tạo bản thứ hai; link gốc được dùng để chống đăng trùng.
+ClipNest gọi `POST /api/clipnest/nhan` (video), `/api/clipnest/caption`, `/api/clipnest/phu_de`, `/api/clipnest/anh_bia` (ảnh bìa tiếng Việt, JPEG/PNG tối đa 2MB, YouTube tự đặt làm ảnh bìa khi đăng), và hỏi `GET /api/clipnest/trang_thai`. Chỉ nơi đăng có `"che_do": "reup"` mới nhận. Gửi lại cùng mã Kho không tạo bản thứ hai; link gốc được dùng để chống đăng trùng.
 
 ## Đã bỏ
 

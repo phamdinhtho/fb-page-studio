@@ -57,4 +57,4 @@ Video từ ClipNest cần tích ô **duyệt** trước khi đăng. Caption do C
 | YouTube | `GET /api/youtube` · `POST /api/youtube_cau_hinh` · `GET /api/youtube_auth_url` · `POST /api/youtube_check` · `POST /api/youtube_ngat` · `GET /api/youtube_san_sang` (kiểm từng bước, rẻ) · `POST /api/youtube_thu_dang` (đăng video thử rồi xoá) |
 | Hàng chờ và đăng | `GET /api/pipeline` · `POST /api/caption` · `POST /api/ownership` · `POST /api/publish` · `POST /api/youtube_publish` · `POST /api/upload` · `GET /media` |
 | Quản lý bài đã đăng | `GET /api/fb_bai` · `GET /api/fb_hen_gio` · `POST /api/fb_sua` · `POST /api/fb_xoa` · `GET /api/yt_video` · `POST /api/yt_sua` · `POST /api/yt_xoa` |
-| ClipNest | `POST /api/clipnest/nhan` · `POST /api/clipnest/caption` · `POST /api/clipnest/phu_de` · `GET /api/clipnest/trang_thai` |
+| ClipNest | `POST /api/clipnest/nhan` · `POST /api/clipnest/caption` · `POST /api/clipnest/phu_de` · `POST /api/clipnest/anh_bia` · `GET /api/clipnest/trang_thai` |

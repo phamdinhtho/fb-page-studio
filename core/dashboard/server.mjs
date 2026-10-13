@@ -189,16 +189,19 @@ const server = http.createServer(async (req, res) => {
 
   // ClipNest gửi thành phẩm và phụ đề sang. Thân là byte thô; mọi lời khai nằm ở query.
   // khong_gian bắt buộc: gửi nhầm page còn tệ hơn là báo lỗi.
-  if (req.method === "POST" && (url.pathname === "/api/clipnest/nhan" || url.pathname === "/api/clipnest/phu_de")) {
+  if (req.method === "POST" && ["/api/clipnest/nhan", "/api/clipnest/phu_de", "/api/clipnest/anh_bia"].includes(url.pathname)) {
     try {
-      const phuDe = url.pathname.endsWith("phu_de");
-      const body = await docThan(req, (phuDe ? 2 : 300) * 1048576);
-      if (!body) return send(413, { loi: `Thân yêu cầu vượt ${phuDe ? 2 : 300}MB` });
+      const loai = url.pathname.split("/").pop();          // nhan | phu_de | anh_bia
+      const nho = loai !== "nhan";                          // phụ đề và ảnh bìa tối đa 2MB, video 300MB
+      const body = await docThan(req, (nho ? 2 : 300) * 1048576);
+      if (!body) return send(413, { loi: `Thân yêu cầu vượt ${nho ? 2 : 300}MB` });
       const q = url.searchParams;
       const kg = q.get("khong_gian");
       if (!kg) return send(400, { loi: "Thiếu khong_gian (slug của page nhận video)" });
-      const r = chayTrongKhongGian(kg, () => phuDe
+      const r = chayTrongKhongGian(kg, () => loai === "phu_de"
         ? P.nhanPhuDeClipNest({ ma: q.get("ma"), srt: body.toString("utf8") })
+        : loai === "anh_bia"
+        ? P.nhanAnhBiaClipNest({ ma: q.get("ma"), bytes: body })
         : P.nhanTuClipNest({
             ten_goc: q.get("name") || "khong-ten", bytes: body, ma: q.get("ma"),
             nguon_url: q.get("nguon_url"), nguon_nen_tang: q.get("nguon_nen_tang"), nguon_kenh: q.get("nguon_kenh"),

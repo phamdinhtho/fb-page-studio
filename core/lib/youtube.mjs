@@ -317,8 +317,20 @@ async function themPhuDe({ video_id, srt, ngon_ngu, ten }) {
   return { id: json?.id };
 }
 
+/** MIME của ảnh bìa theo đuôi; riêng `.bia` (ảnh ClipNest gửi sang, cố ý không có đuôi ảnh) nhận diện bằng byte đầu. */
+function mimeAnh(file) {
+  const duoi = path.extname(file).toLowerCase();
+  if (duoi !== ".bia") return MIME_ANH[duoi];
+  const b = Buffer.alloc(4);
+  const fd = fs.openSync(file, "r");
+  try { fs.readSync(fd, b, 0, 4, 0); } finally { fs.closeSync(fd); }
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  return undefined;
+}
+
 async function datAnhBia({ video_id, file }) {
-  const mime = MIME_ANH[path.extname(file).toLowerCase()];
+  const mime = mimeAnh(file);
   await yt(`${UPLOAD}/thumbnails/set?videoId=${encodeURIComponent(video_id)}&uploadType=media`, {
     method: "POST", headers: { "Content-Type": mime }, body: fs.readFileSync(file),
   });
@@ -359,10 +371,14 @@ export async function publish({
   const srt = srt_path ? path.resolve(srt_path) : abs.replace(/\.[^.]+$/, ".srt");
   const co_srt = fs.existsSync(srt);
   if (srt_path && !co_srt) throw new Error(`Không thấy file phụ đề: ${srt}`);
+  if (!thumbnail_path) {   // ảnh bìa ClipNest gửi sang nằm cạnh video (.bia), giống .srt
+    const bia = abs.replace(/\.[^.]+$/, ".bia");
+    if (fs.existsSync(bia)) thumbnail_path = bia;
+  }
   if (thumbnail_path) {
     const tn = path.resolve(thumbnail_path);
     if (!fs.existsSync(tn)) throw new Error(`Không thấy ảnh bìa: ${tn}`);
-    if (!MIME_ANH[path.extname(tn).toLowerCase()]) throw new Error("Ảnh bìa chỉ nhận jpg hoặc png.");
+    if (!mimeAnh(tn)) throw new Error("Ảnh bìa chỉ nhận jpg hoặc png.");
     if (fs.statSync(tn).size > 2 * 1048576) throw new Error("Ảnh bìa tối đa 2MB.");
     thumbnail_path = tn;
   }
